@@ -1190,6 +1190,16 @@ body.site-page {
   font-weight: 600;
 }
 
+.workspace-links a.has-unread:not(.is-active) {
+  background: #eff7f0;
+  color: var(--ss-primary);
+  font-weight: 600;
+}
+
+.workspace-links a.has-unread:not(.is-active):hover {
+  background: #e5f1e7;
+}
+
 .workspace-link-mark {
   display: inline-grid;
   width: 21px;
@@ -1202,6 +1212,32 @@ body.site-page {
 
 .workspace-links a.is-active .workspace-link-mark {
   color: #fff;
+}
+
+.workspace-notification-badge {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ss-primary);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.workspace-notification-badge[hidden] {
+  display: none;
+}
+
+.workspace-links a.is-active .workspace-notification-badge {
+  background: #fff;
+  color: var(--ss-primary);
 }
 
 .workspace-content {

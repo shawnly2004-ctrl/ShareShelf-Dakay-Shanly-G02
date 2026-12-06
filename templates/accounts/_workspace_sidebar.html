@@ -70,10 +70,18 @@
          href="{% url 'wishlists' %}">
         <span class="workspace-link-mark" aria-hidden="true">☆</span>Wishlist
       </a>
-      <a class="{% if active_page == 'notifications' %}is-active{% endif %}"
+      <a class="{% if active_page == 'notifications' %}is-active{% endif %}{% if unread_notification_count %} has-unread{% endif %}"
          {% if active_page == 'notifications' %}aria-current="page"{% endif %}
-         href="{% url 'notifications' %}">
+         href="{% url 'notifications' %}"
+         {% if unread_notification_count %}aria-label="Notifications, {{ unread_notification_count }} unread"{% endif %}>
         <span class="workspace-link-mark" aria-hidden="true">♧</span>Notifications
+        <span class="workspace-notification-badge"
+              data-unread-notification-count="{{ unread_notification_count }}"
+              data-update-url="{% url 'request_updates' %}"
+              aria-hidden="true"
+              {% if not unread_notification_count %}hidden{% endif %}>
+          {% if unread_notification_count > 99 %}99+{% else %}{{ unread_notification_count }}{% endif %}
+        </span>
       </a>
       <a class="{% if active_page == 'profile' %}is-active{% endif %}"
          {% if active_page == 'profile' %}aria-current="page"{% endif %} href="{% url 'profile' %}">
