@@ -437,6 +437,31 @@ class BorrowRequestTests(TestCase):
         incoming_response = self.client.get(reverse('incoming_requests'))
         self.assertContains(incoming_response, 'Confirm return')
 
+    def test_request_pages_poll_for_new_requests_and_handoff_changes(self):
+        self.client.force_login(self.owner)
+        updates_url = reverse('request_updates')
+        initial_response = self.client.get(updates_url)
+        self.assertEqual(initial_response.status_code, 200)
+        self.assertEqual(initial_response['Cache-Control'], 'no-store')
+        initial_version = initial_response.json()['version']
+
+        borrow_request = self.make_request(status='approved')
+        request_version = self.client.get(updates_url).json()['version']
+        self.assertNotEqual(initial_version, request_version)
+
+        HandoffConfirmation.objects.create(
+            request=borrow_request,
+            handoff_type='pickup',
+            lender_confirmed_at=timezone.now(),
+        )
+        handoff_version = self.client.get(updates_url).json()['version']
+        self.assertNotEqual(request_version, handoff_version)
+
+        incoming_response = self.client.get(reverse('incoming_requests'))
+        self.assertContains(incoming_response, 'data-request-updates')
+        self.assertContains(incoming_response, updates_url)
+        self.assertContains(incoming_response, 'items/js/request-auto-refresh.js')
+
     def test_request_form_rejects_past_and_reversed_dates(self):
         today = timezone.localdate()
         past_form = self.form_for(today - timedelta(days=1), today)
