@@ -1,73 +1,112 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Admin Dashboard | ShareShelf{% endblock %}
 
 {% block content %}
-<h3 class="mb-4">Admin Dashboard</h3>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='dashboard' %}
+  <div class="workspace-content">
+    <header class="dashboard-welcome">
+    <div class="dashboard-welcome-main">
+      <span class="dashboard-welcome-mark" aria-hidden="true">
+        <img src="{% static 'accounts/img/shareshelf-mark.svg' %}" alt="">
+      </span>
+      <div class="dashboard-welcome-copy">
+        <p class="site-eyebrow site-eyebrow--compact">Community overview</p>
+        <h1>Welcome, {{ user.first_name|default:"Admin" }}</h1>
+        <p>Keep an eye on membership, listings, and lending activity.</p>
+      </div>
+    </div>
+    <div class="dashboard-quick-links">
+      <a class="site-button site-button--outline" href="{% url 'manage_users' %}">Manage members</a>
+      <a class="site-button site-button--primary" href="{% url 'admin_items' %}">Manage items</a>
+    </div>
+    </header>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-3"><div class="card shadow-sm text-center"><div class="card-body">
-    <div class="display-6">{{ total_users }}</div><div class="text-muted">Members</div></div></div></div>
-  <div class="col-md-3"><div class="card shadow-sm text-center"><div class="card-body">
-    <div class="display-6">{{ lenders }}</div><div class="text-muted">Lenders</div></div></div></div>
-  <div class="col-md-3"><div class="card shadow-sm text-center"><div class="card-body">
-    <div class="display-6">{{ borrowers }}</div><div class="text-muted">Borrowers</div></div></div></div>
-  <div class="col-md-3"><div class="card shadow-sm text-center"><div class="card-body">
-    <div class="display-6">{{ total_items }}</div><div class="text-muted">Listed Items</div></div></div></div>
-</div>
+<section class="admin-stat-grid" aria-label="Community statistics">
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Members</span>
+    <strong class="dashboard-stat-value">{{ total_users }}</strong>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Lenders</span>
+    <strong class="dashboard-stat-value">{{ lenders }}</strong>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Borrowers</span>
+    <strong class="dashboard-stat-value">{{ borrowers }}</strong>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Listed items</span>
+    <strong class="dashboard-stat-value">{{ total_items }}</strong>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Borrow requests</span>
+    <strong class="dashboard-stat-value">{{ total_requests }}</strong>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Pending requests</span>
+    <strong class="dashboard-stat-value">{{ pending_requests }}</strong>
+  </article>
+</section>
 
-<div class="alert alert-secondary d-flex justify-content-between align-items-center">
-    <span><strong>{{ total_requests }}</strong> borrow requests total, <strong>{{ pending_requests }}</strong> pending.</span>
-    <a href="{% url 'admin_requests' %}" class="btn btn-sm btn-primary">View all requests</a>
-</div>
+<section class="request-summary" aria-label="Request management">
+  <p><strong>{{ pending_requests }}</strong> requests are waiting for a response.</p>
+  <a class="site-button site-button--primary site-button--small" href="{% url 'admin_requests' %}">Review requests</a>
+</section>
 
-<div class="card shadow-sm">
-  <div class="card-header d-flex justify-content-between align-items-center">
-  <span>Recently registered members</span>
-  <a href="{% url 'manage_users' %}" class="btn btn-sm btn-primary">Manage all users</a>
-</div>
-  <div class="table-responsive">
-    <table class="table mb-0">
-      <thead><tr><th>Name</th><th>Email</th><th>Barangay</th><th>Type</th><th>Joined</th></tr></thead>
+<section class="dashboard-section" aria-labelledby="members-heading">
+  <div class="dashboard-section-heading">
+    <h2 id="members-heading">Recently joined members</h2>
+    <a href="{% url 'manage_users' %}">View all members</a>
+  </div>
+  <div class="site-panel table-responsive">
+    <table class="site-table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Barangay</th><th>Member type</th><th>Joined</th></tr>
+      </thead>
       <tbody>
         {% for u in recent_users %}
-        <tr>
-          <td>{{ u.first_name }} {{ u.last_name }}</td>
-          <td>{{ u.email }}</td>
-          <td>{{ u.barangay }}</td>
-          <td>{{ u.get_user_type_display }}</td>
-          <td>{{ u.date_joined|date:"M d, Y" }}</td>
-        </tr>
+          <tr>
+            <td>{{ u.first_name }} {{ u.last_name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.barangay }}</td>
+            <td>{{ u.get_user_type_display }}</td>
+            <td>{{ u.date_joined|date:"M d, Y" }}</td>
+          </tr>
         {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-3">No members yet.</td></tr>
+          <tr><td colspan="5" class="site-empty">No members yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</div>
+</section>
 
-
-
-<div class="card shadow-sm mt-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span>Recently listed items</span>
-    <a href="{% url 'admin_items' %}" class="btn btn-sm btn-primary">Manage all items</a>
+<section class="dashboard-section" aria-labelledby="items-heading">
+  <div class="dashboard-section-heading">
+    <h2 id="items-heading">Recently listed items</h2>
+    <a href="{% url 'admin_items' %}">View all items</a>
   </div>
-  <div class="table-responsive">
-    <table class="table mb-0">
-      <thead><tr><th>Item</th><th>Category</th><th>Owner</th><th>Listed</th></tr></thead>
+  <div class="site-panel table-responsive">
+    <table class="site-table">
+      <thead>
+        <tr><th>Item</th><th>Category</th><th>Owner</th><th>Listed</th></tr>
+      </thead>
       <tbody>
         {% for item in recent_items %}
-        <tr>
-          <td><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></td>
-          <td>{{ item.category.name }}</td>
-          <td>{{ item.owner.email }}</td>
-          <td>{{ item.created_at|date:"M d, Y" }}</td>
-        </tr>
+          <tr>
+            <td><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></td>
+            <td>{{ item.category.name }}</td>
+            <td>{{ item.owner.email }}</td>
+            <td>{{ item.created_at|date:"M d, Y" }}</td>
+          </tr>
         {% empty %}
-        <tr><td colspan="4" class="text-center text-muted py-3">No items yet.</td></tr>
+          <tr><td colspan="4" class="site-empty">No items yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+</section>
   </div>
 </div>
 {% endblock %}

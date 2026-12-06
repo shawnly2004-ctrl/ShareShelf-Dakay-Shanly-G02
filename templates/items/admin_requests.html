@@ -2,52 +2,64 @@
 {% block title %}All Requests | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h3 class="mb-0">All Borrow Requests</h3>
-  <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
-</div>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='admin_requests' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Community management</p>
+        <h1>All borrow requests</h1>
+        <p>Monitor request status and lending activity across the community.</p>
+      </div>
+      <a href="{% url 'admin_dashboard' %}" class="site-button site-button--outline">Back to overview</a>
+    </header>
 
-<form method="get" class="card shadow-sm mb-3"><div class="card-body row g-2">
-  <div class="col-md-10">
-    <select name="status" class="form-select">
-      <option value="">All statuses</option>
-      {% for value, label in statuses %}
-        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
+    <form method="get" class="site-panel workspace-filter-form">
+      <label class="site-form-field" for="request-status">
+        <span>Filter by status</span>
+        <select id="request-status" name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="site-button site-button--primary">Apply filter</button>
+    </form>
+
+    <div class="site-panel table-responsive">
+      <table class="site-table">
+        <thead><tr><th>Item</th><th>Owner</th><th>Borrower</th><th>Dates</th><th>Status</th><th>Requested</th></tr></thead>
+        <tbody>
+          {% for r in page_obj %}
+            <tr>
+              <td>{{ r.item.name }}</td>
+              <td>{{ r.item.owner.email }}</td>
+              <td>{{ r.borrower.email }}</td>
+              <td>{{ r.start_date|date:"M d" }} to {{ r.end_date|date:"M d, Y" }}</td>
+              <td>{% include 'items/_status_badge.html' %}</td>
+              <td>{{ r.requested_at|date:"M d, Y" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="site-table-empty">No requests found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="site-pagination" aria-label="All requests pages">
+        <ul class="pagination justify-content-center mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a></li>
+          {% endif %}
+          <li class="page-item disabled" aria-current="page"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
   </div>
-  <div class="col-md-2 d-grid"><button class="btn btn-primary">Filter</button></div>
-</div></form>
-
-<div class="card shadow-sm"><div class="table-responsive">
-  <table class="table align-middle mb-0">
-    <thead><tr><th>Item</th><th>Owner</th><th>Borrower</th><th>Dates</th><th>Status</th><th>Requested</th></tr></thead>
-    <tbody>
-      {% for r in page_obj %}
-      <tr>
-        <td>{{ r.item.name }}</td>
-        <td>{{ r.item.owner.email }}</td>
-        <td>{{ r.borrower.email }}</td>
-        <td>{{ r.start_date|date:"M d" }} to {{ r.end_date|date:"M d, Y" }}</td>
-        <td>{% include 'items/_status_badge.html' %}</td>
-        <td>{{ r.requested_at|date:"M d, Y" }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="text-center text-muted py-4">No requests found.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div></div>
-
-{% if page_obj.paginator.num_pages > 1 %}
-<nav class="mt-3"><ul class="pagination justify-content-center mb-0">
-  {% if page_obj.has_previous %}
-    <li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">Previous</a></li>
-  {% endif %}
-  <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-  {% if page_obj.has_next %}
-    <li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next</a></li>
-  {% endif %}
-</ul></nav>
-{% endif %}
+</div>
 {% endblock %}

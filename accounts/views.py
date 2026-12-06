@@ -18,6 +18,12 @@ from django.utils import timezone
 from items.models import BorrowRequest, Item, Rating
 
 
+def home_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    return render(request, 'accounts/landing.html')
+
+
 def register_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')

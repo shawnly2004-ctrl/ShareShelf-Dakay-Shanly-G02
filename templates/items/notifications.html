@@ -2,37 +2,66 @@
 {% block title %}Notifications | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h3 class="mb-0">Notifications <span class="badge bg-danger">{{ unread_count }}</span></h3>
-  {% if unread_count %}
-  <form method="post" action="{% url 'notifications_mark_all_read' %}">
-    {% csrf_token %}
-    <button class="btn btn-sm btn-outline-secondary">Mark all as read</button>
-  </form>
-  {% endif %}
-</div>
-
-<div class="card shadow-sm">
-  <div class="list-group list-group-flush">
-    {% for notification in notifications %}
-    <div class="list-group-item {% if not notification.is_read %}list-group-item-light{% endif %}">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="fw-semibold">{{ notification.get_notif_type_display }}</div>
-          <div>{{ notification.message }}</div>
-          <div class="small text-muted">{{ notification.created_at|date:"M d, Y g:i A" }}</div>
-        </div>
-        {% if not notification.is_read %}
-        <form method="post" action="{% url 'notification_mark_read' notification.pk %}">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-outline-primary">Mark read</button>
-        </form>
-        {% endif %}
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='notifications' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Stay in the loop</p>
+        <h1>Notifications</h1>
+        <p>Updates about your requests, lending activity, and community exchanges.</p>
       </div>
-    </div>
-    {% empty %}
-    <div class="list-group-item text-center text-muted py-4">No notifications yet.</div>
-    {% endfor %}
+      {% if unread_count %}
+        <div class="notification-heading-actions">
+          <span class="status-tag status-tag--pending">{{ unread_count }} unread</span>
+          <form method="post" action="{% url 'notifications_mark_all_read' %}">
+            {% csrf_token %}
+            <button class="site-button site-button--outline site-button--small">Mark all as read</button>
+          </form>
+        </div>
+      {% endif %}
+    </header>
+
+    <section class="site-panel notification-list" aria-label="Recent notifications">
+      {% for notification in notifications %}
+        <article class="notification-entry{% if not notification.is_read %} notification-entry--unread{% endif %}">
+          <span class="notification-mark{% if not notification.is_read %} notification-mark--unread{% endif %}" aria-hidden="true">
+            {% if notification.is_read %}·{% else %}•{% endif %}
+          </span>
+          <div class="notification-entry-content">
+            <div class="notification-entry-heading">
+              <h2>{{ notification.get_notif_type_display }}</h2>
+              <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"M d, Y · g:i A" }}</time>
+            </div>
+            <p>{{ notification.message }}</p>
+            <div class="notification-entry-actions">
+              {% if notification.request %}
+                <a class="site-text-link" href="{% url 'item_detail' notification.request.item.pk %}">View item</a>
+                {% if notification.user_id == notification.request.item.owner_id %}
+                  <a class="site-button site-button--outline site-button--small"
+                     href="{% url 'incoming_requests' %}">View incoming request</a>
+                {% elif notification.user_id == notification.request.borrower_id %}
+                  <a class="site-button site-button--outline site-button--small"
+                     href="{% url 'my_requests' %}">View borrow request</a>
+                {% endif %}
+              {% endif %}
+              {% if not notification.is_read %}
+                <form method="post" action="{% url 'notification_mark_read' notification.pk %}">
+                  {% csrf_token %}
+                  <button class="site-button site-button--quiet site-button--small">Mark as read</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="site-empty-panel">
+          <span class="site-empty-mark" aria-hidden="true">♧</span>
+          <h2>You're all caught up</h2>
+          <p>New updates about requests and exchanges will appear here.</p>
+        </div>
+      {% endfor %}
+    </section>
   </div>
 </div>
 {% endblock %}

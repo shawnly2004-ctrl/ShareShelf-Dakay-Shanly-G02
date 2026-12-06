@@ -1,13 +1,16 @@
+import hashlib
+import json
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from math import atan2, cos, radians, sin, sqrt
 
 from accounts.decorators import role_required
@@ -49,6 +52,50 @@ def _add_photos(item, files):
     for file in files:
         ItemPhoto.objects.create(item=item, image=file)
     _ensure_primary(item)
+
+
+def _request_activity_version(user):
+    requests = BorrowRequest.objects.filter(
+        Q(borrower=user) | Q(item__owner=user),
+    ).order_by('pk').values_list('pk', 'status', 'requested_at', 'decided_at')
+    handoffs = HandoffConfirmation.objects.filter(
+        Q(request__borrower=user) | Q(request__item__owner=user),
+    ).order_by('request_id', 'handoff_type').values_list(
+        'request_id',
+        'handoff_type',
+        'lender_confirmed_at',
+        'borrower_confirmed_at',
+        'completed_at',
+    )
+
+    def as_iso(value):
+        return value.isoformat() if value else None
+
+    state = {
+        'requests': [
+            [pk, status, as_iso(requested_at), as_iso(decided_at)]
+            for pk, status, requested_at, decided_at in requests
+        ],
+        'handoffs': [
+            [
+                request_id,
+                handoff_type,
+                as_iso(lender_confirmed_at),
+                as_iso(borrower_confirmed_at),
+                as_iso(completed_at),
+            ]
+            for (
+                request_id,
+                handoff_type,
+                lender_confirmed_at,
+                borrower_confirmed_at,
+                completed_at,
+            ) in handoffs
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(state, separators=(',', ':')).encode('utf-8'),
+    ).hexdigest()
 
 
 @role_required('member')
@@ -318,7 +365,10 @@ def my_requests_view(request):
     BorrowRequest.mark_overdue()
     requests = (BorrowRequest.objects.filter(borrower=request.user)
                 .select_related('item', 'item__owner'))
-    return render(request, 'items/my_requests.html', {'requests': requests})
+    return render(request, 'items/my_requests.html', {
+        'requests': requests,
+        'request_version': _request_activity_version(request.user),
+    })
 
 
 @role_required('member')
@@ -327,7 +377,24 @@ def incoming_requests_view(request):
     BorrowRequest.mark_overdue()
     requests = (BorrowRequest.objects.filter(item__owner=request.user)
                 .select_related('item', 'borrower'))
-    return render(request, 'items/incoming_requests.html', {'requests': requests})
+    return render(request, 'items/incoming_requests.html', {
+        'requests': requests,
+        'request_version': _request_activity_version(request.user),
+    })
+
+
+@role_required('member')
+@require_GET
+def request_updates_view(request):
+    response = JsonResponse({
+        'version': _request_activity_version(request.user),
+        'unread_count': Notification.objects.filter(
+            user=request.user,
+            is_read=False,
+        ).count(),
+    })
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @role_required('member')

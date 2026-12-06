@@ -57,9 +57,14 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    Copy-Item .env.example .env
    ```
    Keep `DEBUG=True` only for local development. `.env` is ignored by Git; never commit or share it.
-   To view locally stored photos while testing custom error pages with `DEBUG=False`, set
-   `SERVE_MEDIA_FILES=True` in your local `.env`. This option is for local development only;
-   production should serve uploaded media through its web server or a dedicated storage service.
+   When all `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` values are set, the app uses
+   PostgreSQL. To use the local SQLite fallback instead, leave those variables unset in `.env`;
+   with `DEBUG=False`, missing PostgreSQL settings cause a configuration error rather than a fallback.
+   To serve local photos and static assets while testing custom error pages with `DEBUG=False`,
+   set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`. These options
+   are for local development only; production should serve uploaded media and static assets through
+   a web server or dedicated storage service. Run `python manage.py collectstatic` to populate
+   `STATIC_ROOT` for production hosting.
    For deployment, set `ALLOWED_HOSTS` to the hostnames serving the application.
 5. Run migrations and create an admin account
    ```bash
@@ -71,6 +76,63 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    python manage.py runserver
    ```
    Open http://127.0.0.1:8000/
+
+## Render deployment
+
+The project is configured for a Render Python web service using Supabase PostgreSQL.
+Do not use Django's development server in production.
+
+In the Render service settings, use:
+
+- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --no-input`
+- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- **Pre-deploy command:** `python manage.py migrate` (available for paid web services)
+
+Set these environment variables in Render's dashboard; do not commit production values:
+
+| Variable | Value |
+|---|---|
+| `DEBUG` | `False` |
+| `SECRET_KEY` | Generate a private value in Render |
+| `ALLOWED_HOSTS` | Your Render hostname, e.g. `your-service.onrender.com` |
+| `CSRF_TRUSTED_ORIGINS` | Full origin, e.g. `https://your-service.onrender.com` |
+| `SECURE_SSL_REDIRECT` | `True` |
+| `SESSION_COOKIE_SECURE` | `True` |
+| `CSRF_COOKIE_SECURE` | `True` |
+| `SECURE_HSTS_SECONDS` | Keep `0` until HTTPS is confirmed; enable HSTS afterwards |
+| `SERVE_STATIC_FILES` | `False` or unset |
+| `DB_NAME` | Supabase database name |
+| `DB_USER` | Supabase database user |
+| `DB_PASSWORD` | Supabase database password |
+| `DB_HOST` | Supabase host |
+| `DB_PORT` | Supabase port |
+
+Use the connection details from the Supabase project and keep the database password private.
+The app currently uses in-app notifications, not outbound email. Django is configured with its
+SMTP backend instead of the development console backend; configure an SMTP provider before adding
+email-sending features.
+The build command collects static assets for WhiteNoise; migrations belong in the pre-deploy
+command, not the build command. Render only provides a pre-deploy command on paid web services.
+If your plan does not include it, run `python manage.py migrate` once using an available Render
+Shell or a controlled one-off command from an environment configured with the production database
+variables. Do not leave migrations in the recurring build or start command. To verify the hosted
+database has no pending migrations, run `python manage.py migrate --check` from that same
+environment. Do not run these commands with `--settings=config.test_settings`.
+
+WhiteNoise serves collected CSS, JavaScript, and other static assets. User-uploaded media is
+stored under `MEDIA_ROOT`; Render's default filesystem is ephemeral, so uploads need persistent
+storage before they can be relied on across deployments.
+
+## Running tests
+
+Run the Django tests with the isolated in-memory SQLite test settings:
+
+```powershell
+python manage.py test --settings=config.test_settings
+```
+
+This keeps test database creation and teardown local and avoids using the PostgreSQL
+database configured for the application.
 
 ## Scheduled request expiry
 

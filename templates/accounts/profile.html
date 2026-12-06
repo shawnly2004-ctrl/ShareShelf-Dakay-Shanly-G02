@@ -2,57 +2,110 @@
 {% block title %}My Profile | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <div class="d-flex align-items-center mb-4">
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='profile' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Your ShareShelf account</p>
+        <h1>Profile</h1>
+        <p>Your details and the community information neighbors can see.</p>
+      </div>
+      <a class="site-button site-button--outline" href="{% url 'dashboard' %}">Back to dashboard</a>
+    </header>
+
+    <div class="profile-layout">
+      <section class="profile-card" aria-labelledby="profile-name">
+        <div class="profile-identity">
           {% if user.profile_photo %}
-            <img src="{{ user.profile_photo.url }}" alt="Profile photo"
-                 class="rounded-circle me-3" style="width:90px;height:90px;object-fit:cover;">
+            <img class="profile-photo" src="{{ user.profile_photo.url }}" alt="Profile photo for {{ user.first_name }} {{ user.last_name }}">
           {% else %}
-            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3"
-                 style="width:90px;height:90px;font-size:2rem;">
+            <div class="profile-avatar" aria-hidden="true">
               {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
             </div>
           {% endif %}
           <div>
-            <h4 class="mb-0">{{ user.first_name }} {{ user.last_name }}</h4>
-            <span class="badge bg-dark">{{ user.get_role_display }}</span>
-            <span class="badge bg-info text-dark">{{ user.get_user_type_display }}</span>
+            <h2 class="profile-name" id="profile-name">{{ user.first_name }} {{ user.last_name }}</h2>
+            <p class="profile-role">{{ user.get_role_display }} <span aria-hidden="true">·</span> {{ user.get_user_type_display }}</p>
+            {% if user.account_status == 'flagged' %}
+              <p class="profile-status">This account is flagged.</p>
+            {% endif %}
           </div>
         </div>
 
-        <table class="table table-borderless mb-3">
-          <tr><th style="width:35%">Email</th><td>{{ user.email }}</td></tr>
-          <tr><th>Contact number</th><td>{{ user.contact_number|default:"Not set" }}</td></tr>
-          <tr><th>Barangay</th><td>{{ user.barangay|default:"Not set" }}</td></tr>
-          <tr><th>Address</th><td>{{ user.address_detail|default:"Not set" }}</td></tr>
-          <tr><th>Language</th><td>{{ user.get_language_pref_display|default:"English" }}</td></tr>
-          <tr><th>Member since</th><td>{{ user.date_joined|date:"M d, Y" }}</td></tr>
-          <tr><th>Average rating</th><td>
-            {% if user.avg_rating %}{{ user.avg_rating }}/5 ({{ user.rating_count }} ratings)
-            {% else %}No ratings yet{% endif %}
-            {% if user.account_status == 'flagged' %}<span class="badge bg-danger ms-2">Flagged</span>{% endif %}
-          </td></tr>
-        </table>
+        <div class="profile-rating">
+          <div class="profile-rating-value">
+            {% if user.avg_rating %}<span aria-hidden="true">★</span> {{ user.avg_rating }} <span aria-hidden="true">/</span> 5{% else %}New member{% endif %}
+          </div>
+          <div class="profile-rating-label">
+            {% if user.avg_rating %}Average from {{ user.rating_count }} rating{{ user.rating_count|pluralize }}{% else %}No ratings received yet{% endif %}
+          </div>
+        </div>
 
+        <div class="profile-details">
+          <div class="profile-detail">
+            <span class="profile-detail-label">Email</span>
+            <span class="profile-detail-value">{{ user.email }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Contact number</span>
+            <span class="profile-detail-value">{{ user.contact_number|default:"Not set" }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Community</span>
+            <span class="profile-detail-value">{{ user.community.name|default:"Not set" }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Barangay</span>
+            <span class="profile-detail-value">{{ user.barangay|default:"Not set" }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Address</span>
+            <span class="profile-detail-value">{{ user.address_detail|default:"Not set" }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Language</span>
+            <span class="profile-detail-value">{{ user.get_language_pref_display|default:"English" }}</span>
+          </div>
+          <div class="profile-detail">
+            <span class="profile-detail-label">Member since</span>
+            <span class="profile-detail-value">{{ user.date_joined|date:"M d, Y" }}</span>
+          </div>
+        </div>
+
+        <div class="profile-actions">
+          <a class="site-button site-button--primary" href="{% url 'profile_edit' %}">Edit profile</a>
+        </div>
+      </section>
+
+      <section class="site-panel" aria-labelledby="ratings-heading">
+        <div class="site-panel-heading">
+          <div>
+            <h2 id="ratings-heading">Received ratings</h2>
+            <p class="profile-rating-label">Feedback from completed lending exchanges</p>
+          </div>
+          <span class="browse-result-count">{{ user.rating_count }} total</span>
+        </div>
         {% if received_ratings %}
-        <h5 class="mt-4">Received ratings</h5>
-        <div class="list-group mb-3">
-          {% for rating in received_ratings %}
-          <div class="list-group-item">
-            <strong>{{ rating.score }}/5</strong>
-            <span class="text-muted">from {{ rating.rater.first_name }} {{ rating.rater.last_name }}</span>
-            {% if rating.review_text %}<div class="small mt-1">{{ rating.review_text }}</div>{% endif %}
+          <div class="profile-ratings">
+            {% for rating in received_ratings %}
+              <article class="profile-rating-entry">
+                <div class="profile-rating-entry-heading">
+                  <span class="profile-rating-score"><span aria-hidden="true">★</span> {{ rating.score }}/5</span>
+                  <span class="profile-rating-meta">{{ rating.created_at|date:"M d, Y" }}</span>
+                </div>
+                <p class="profile-rating-meta mb-0">
+                  From {{ rating.rater.first_name }} {{ rating.rater.last_name }}
+                  {% if rating.request.item %} · {{ rating.request.item.name }}{% endif %}
+                </p>
+                {% if rating.review_text %}<p class="profile-rating-review">{{ rating.review_text }}</p>{% endif %}
+              </article>
+            {% endfor %}
           </div>
-          {% endfor %}
-        </div>
+        {% else %}
+          <div class="site-empty">Ratings from completed lending exchanges will appear here.</div>
         {% endif %}
-
-        <a href="{% url 'profile_edit' %}" class="btn btn-primary">Edit profile</a>
-        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back</a>
-      </div>
+      </section>
     </div>
   </div>
 </div>

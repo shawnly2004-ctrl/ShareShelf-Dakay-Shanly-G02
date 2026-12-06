@@ -2,38 +2,75 @@
 {% block title %}Request {{ item.name }} | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h3 class="mb-1">Request to borrow</h3>
-        <p class="text-muted mb-1">{{ item.name }} from {{ item.owner.first_name }}</p>
-        <p class="small mb-3"><strong>Availability windows:</strong><br>
-          {% for window in item.windows.all %}
-            {{ window.start_date|date:"M d, Y" }} to {{ window.end_date|date:"M d, Y" }}<br>
-          {% endfor %}
-          <span class="text-muted">Maximum loan: 7 days. Your request expires if unanswered after 3 days.</span>
-        </p>
-
-        {% if form.non_field_errors %}
-          <div class="alert alert-danger py-2">
-            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
-          </div>
-        {% endif %}
-
-        <form method="post" novalidate>
-          {% csrf_token %}
-          {% for field in form %}
-            <div class="mb-3">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-            </div>
-          {% endfor %}
-          <button type="submit" class="btn btn-primary">Send request</button>
-          <a href="{% url 'item_detail' item.pk %}" class="btn btn-outline-secondary">Cancel</a>
-        </form>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='browse' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Borrow from your neighbors</p>
+        <h1>Request to borrow</h1>
+        <p>Send a request to the owner and agree on a convenient handoff.</p>
       </div>
+      <a href="{% url 'item_detail' item.pk %}" class="site-button site-button--outline">Back to item</a>
+    </header>
+
+    <div class="request-compose-layout">
+      <aside class="site-panel request-item-summary">
+        <div class="request-item-summary-media">
+          {% with photo=item.primary_photo %}
+            {% if photo %}
+              <img src="{{ photo.image.url }}" alt="{{ item.name }}">
+            {% else %}
+              <span class="item-photo-placeholder" aria-hidden="true">ShareShelf</span>
+            {% endif %}
+          {% endwith %}
+        </div>
+        <div class="site-panel-body">
+          <span class="item-category">{{ item.category.name }}</span>
+          <h2>{{ item.name }}</h2>
+          <p>Shared by {{ item.owner.first_name|default:item.owner.email }}</p>
+          <h3>Availability windows</h3>
+          <ul class="request-availability-list">
+            {% for window in item.windows.all %}
+              <li>{{ window.start_date|date:"M d, Y" }} to {{ window.end_date|date:"M d, Y" }}</li>
+            {% empty %}
+              <li>No upcoming windows are listed.</li>
+            {% endfor %}
+          </ul>
+          <p class="request-rules-note">Loans can last up to 7 days. Requests expire if unanswered after 3 days.</p>
+        </div>
+      </aside>
+
+      <section class="site-panel request-form-panel">
+        <div class="site-panel-heading">
+          <div>
+            <h2>Your request</h2>
+            <p>Choose dates within one of the availability windows.</p>
+          </div>
+        </div>
+        <div class="site-panel-body">
+          {% if form.non_field_errors %}
+            <div class="site-form-alert" role="alert">
+              {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+          <form method="post" class="site-form" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+              <div class="site-form-field{% if field.errors %} has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+                {% if field.help_text %}<p class="site-form-help">{{ field.help_text }}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <div class="request-form-actions">
+              <button type="submit" class="site-button site-button--primary">Send request</button>
+              <a href="{% url 'item_detail' item.pk %}" class="site-button site-button--outline">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
   </div>
 </div>

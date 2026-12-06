@@ -2,34 +2,73 @@
 {% block title %}Submit Rating | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h3 class="mb-3">Rate {{ ratee.first_name }} {{ ratee.last_name }}</h3>
-        <p class="text-muted">Transaction: {{ borrow_request.item.name }}</p>
-        <form method="post">
+<div class="workspace-layout">
+  {% if borrow_request.item.owner_id == user.id %}
+    {% include 'accounts/_workspace_sidebar.html' with active_page='incoming_requests' %}
+  {% else %}
+    {% include 'accounts/_workspace_sidebar.html' with active_page='my_requests' %}
+  {% endif %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Completed exchange</p>
+        <h1>Leave a rating</h1>
+        <p>Share a helpful note about your experience with {{ ratee.first_name|default:ratee.email }}.</p>
+      </div>
+      {% if borrow_request.item.owner_id == user.id %}
+        <a href="{% url 'incoming_requests' %}" class="site-button site-button--outline">Back to incoming requests</a>
+      {% else %}
+        <a href="{% url 'my_requests' %}" class="site-button site-button--outline">Back to my requests</a>
+      {% endif %}
+    </header>
+
+    <section class="site-panel rating-form-panel">
+      <div class="rating-transaction">
+        <span class="rating-transaction-mark" aria-hidden="true">★</span>
+        <div>
+          <span class="request-meta-label">Item shared</span>
+          <strong>{{ borrow_request.item.name }}</strong>
+        </div>
+      </div>
+      <div class="site-panel-body">
+        <form method="post" class="site-form" novalidate>
           {% csrf_token %}
-          {{ form.non_field_errors }}
-          <div class="mb-3">
-            <label class="form-label">Score</label>
-            {{ form.score }}
-            {% for error in form.score.errors %}
-              <div class="text-danger small">{{ error }}</div>
-            {% endfor %}
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="{{ form.review_text.id_for_label }}">Review</label>
+          {% if form.non_field_errors %}
+            <div class="site-form-alert" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <fieldset class="site-form-field rating-fieldset{% if form.score.errors %} has-error{% endif %}">
+            <legend>How was your exchange?</legend>
+            <div class="rating-options">
+              {% for choice in form.score %}
+                <label class="rating-option" for="{{ choice.id_for_label }}">
+                  {{ choice.tag }}
+                  <span class="rating-option-star" aria-hidden="true">★</span>
+                  <span>{{ choice.choice_label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            {% for error in form.score.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+            <p class="site-form-help">1 is a poor experience; 5 is excellent.</p>
+          </fieldset>
+
+          <div class="site-form-field{% if form.review_text.errors %} has-error{% endif %}">
+            <label for="{{ form.review_text.id_for_label }}">Written review <span class="field-optional">(optional)</span></label>
             {{ form.review_text }}
-            {% for error in form.review_text.errors %}
-              <div class="text-danger small">{{ error }}</div>
-            {% endfor %}
+            {% for error in form.review_text.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+            {% if form.review_text.help_text %}<p class="site-form-help">{{ form.review_text.help_text }}</p>{% endif %}
           </div>
-          <button type="submit" class="btn btn-primary">Submit rating</button>
-          <a href="{% url 'my_requests' %}" class="btn btn-outline-secondary">Cancel</a>
+
+          <div class="rating-form-actions">
+            <button type="submit" class="site-button site-button--primary">Submit rating</button>
+            {% if borrow_request.item.owner_id == user.id %}
+              <a href="{% url 'incoming_requests' %}" class="site-button site-button--outline">Cancel</a>
+            {% else %}
+              <a href="{% url 'my_requests' %}" class="site-button site-button--outline">Cancel</a>
+            {% endif %}
+          </div>
         </form>
       </div>
-    </div>
+    </section>
   </div>
 </div>
 {% endblock %}

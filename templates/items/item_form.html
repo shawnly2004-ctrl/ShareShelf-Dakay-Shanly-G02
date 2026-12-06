@@ -2,102 +2,138 @@
 {% block title %}{{ title }} | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-8">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h3 class="mb-3">{{ title }}</h3>
-        <form method="post" enctype="multipart/form-data" novalidate>
-          {% csrf_token %}
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='my_items' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Your lending shelf</p>
+        <h1>{{ title }}</h1>
+        <p>Add clear details and availability so neighbors know how to borrow your item.</p>
+      </div>
+      <a href="{% url 'my_items' %}" class="site-button site-button--outline">Back to my items</a>
+    </header>
 
+    <form class="site-panel item-form-panel" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="site-form-alert" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <section class="item-form-section">
+        <div class="site-panel-heading item-form-section-heading">
+          <div>
+            <h2>Item details</h2>
+            <p>Tell your neighbors what you're sharing.</p>
+          </div>
+        </div>
+        <div class="item-form-fields">
           {% for field in form %}
-            <div class="mb-3">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="site-form-field item-form-field{% if field.name == 'description' or field.name == 'pickup_note' or field.name == 'photos' %} item-form-field--wide{% endif %}{% if field.errors %} has-error{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               {{ field }}
-              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+              {% for error in field.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+              {% if field.help_text %}<p class="site-form-help">{{ field.help_text }}</p>{% endif %}
             </div>
           {% endfor %}
+        </div>
+      </section>
 
-          {% if item and item.photos.all %}
-          <div class="mb-3">
-            <label class="form-label">Current photos</label>
-            <div class="row g-2">
-              {% for photo in item.photos.all %}
-              <div class="col-4 col-md-3">
-                <div class="border rounded p-1 text-center">
-                  <img src="{{ photo.image.url }}" class="img-fluid rounded mb-1"
-                       style="height:80px;object-fit:cover;" alt="{{ item.name }}">
-                  <div class="form-check small text-start">
-                    <input class="form-check-input" type="radio" name="primary_photo"
-                           value="{{ photo.pk }}" id="pp{{ photo.pk }}"
-                           {% if photo.is_primary %}checked{% endif %}>
-                    <label class="form-check-label" for="pp{{ photo.pk }}">Cover</label>
-                  </div>
-                  <div class="form-check small text-start">
-                    <input class="form-check-input" type="checkbox" name="delete_photos"
-                           value="{{ photo.pk }}" id="dp{{ photo.pk }}">
-                    <label class="form-check-label text-danger" for="dp{{ photo.pk }}">Remove</label>
-                  </div>
-                </div>
-              </div>
-              {% endfor %}
+      {% if item and item.photos.all %}
+        <section class="item-form-section">
+          <div class="site-panel-heading item-form-section-heading">
+            <div>
+              <h2>Current photos</h2>
+              <p>Choose a cover photo or remove photos you no longer want to show.</p>
             </div>
           </div>
-          {% endif %}
-
-          <hr>
-          <h5>Availability windows</h5>
-          <p class="text-muted small">Add one or more date ranges when this item can be borrowed.</p>
-
-          {% for error in formset.non_form_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
-          {{ formset.management_form }}
-
-          <div id="windows">
-            {% for window_form in formset %}
-            <div class="window-row row g-2 mb-2 align-items-start">
-              {% for hidden in window_form.hidden_fields %}{{ hidden }}{% endfor %}
-              <div class="col-5">
-                {{ window_form.start_date }}
-                {% for error in window_form.start_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          <div class="item-photo-management">
+            {% for photo in item.photos.all %}
+              <div class="item-photo-management-card">
+                <img src="{{ photo.image.url }}" alt="{{ item.name }} photo">
+                <label class="item-photo-choice">
+                  <input type="radio" name="primary_photo" value="{{ photo.pk }}" {% if photo.is_primary %}checked{% endif %}>
+                  <span>Cover photo</span>
+                </label>
+                <label class="item-photo-choice item-photo-choice--remove">
+                  <input type="checkbox" name="delete_photos" value="{{ photo.pk }}">
+                  <span>Remove</span>
+                </label>
               </div>
-              <div class="col-5">
-                {{ window_form.end_date }}
-                {% for error in window_form.end_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-              </div>
-              <div class="col-2">
-                {% if window_form.instance.pk %}
-                  <div class="form-check pt-2">
-                    {{ window_form.DELETE }}
-                    <label class="form-check-label small text-danger" for="{{ window_form.DELETE.id_for_label }}">Remove</label>
-                  </div>
-                {% endif %}
-              </div>
-              {% for error in window_form.non_field_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-            </div>
             {% endfor %}
           </div>
-          <button type="button" id="add-window" class="btn btn-sm btn-outline-secondary mb-4">+ Add another window</button>
+        </section>
+      {% endif %}
 
+      <section class="item-form-section item-availability-editor">
+        <div class="site-panel-heading item-form-section-heading">
           <div>
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a href="{% url 'my_items' %}" class="btn btn-outline-secondary">Cancel</a>
+            <h2>Availability windows</h2>
+            <p>Add at least one date range when this item can be borrowed.</p>
           </div>
-        </form>
+        </div>
+        {% for error in formset.non_form_errors %}
+          <p class="site-form-error item-formset-error" role="alert">{{ error }}</p>
+        {% endfor %}
+        {{ formset.management_form }}
+
+        <div class="availability-window-labels" aria-hidden="true">
+          <span>Available from</span>
+          <span>Available through</span>
+          <span></span>
+        </div>
+        <div id="windows" class="availability-window-list">
+          {% for window_form in formset %}
+            <div class="window-row">
+              {% for hidden in window_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="site-form-field{% if window_form.start_date.errors %} has-error{% endif %}">
+                <label class="visually-hidden" for="{{ window_form.start_date.id_for_label }}">Available from date</label>
+                {{ window_form.start_date }}
+                {% for error in window_form.start_date.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+              </div>
+              <div class="site-form-field{% if window_form.end_date.errors %} has-error{% endif %}">
+                <label class="visually-hidden" for="{{ window_form.end_date.id_for_label }}">Available through date</label>
+                {{ window_form.end_date }}
+                {% for error in window_form.end_date.errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+              </div>
+              <div class="window-row-action">
+                {% if window_form.instance.pk %}
+                  <label class="item-photo-choice item-photo-choice--remove">
+                    {{ window_form.DELETE }}<span>Remove</span>
+                  </label>
+                {% endif %}
+              </div>
+              {% for error in window_form.non_field_errors %}<p class="site-form-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+        <button type="button" id="add-window" class="site-button site-button--outline site-button--small">+ Add another window</button>
+      </section>
+
+      <div class="item-form-actions">
+        <button type="submit" class="site-button site-button--primary">Save item</button>
+        <a href="{% url 'my_items' %}" class="site-button site-button--outline">Cancel</a>
       </div>
-    </div>
+    </form>
+
+    <template id="empty-window">
+      <div class="window-row">
+        {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+        <div class="site-form-field">
+          <label class="visually-hidden" for="{{ formset.empty_form.start_date.id_for_label }}">Available from date</label>
+          {{ formset.empty_form.start_date }}
+        </div>
+        <div class="site-form-field">
+          <label class="visually-hidden" for="{{ formset.empty_form.end_date.id_for_label }}">Available through date</label>
+          {{ formset.empty_form.end_date }}
+        </div>
+        <div class="window-row-action">
+          <button type="button" class="site-button site-button--danger site-button--small remove-window" aria-label="Remove this date range">Remove</button>
+        </div>
+      </div>
+    </template>
   </div>
 </div>
-
-<template id="empty-window">
-  <div class="window-row row g-2 mb-2 align-items-start">
-    {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
-    <div class="col-5">{{ formset.empty_form.start_date }}</div>
-    <div class="col-5">{{ formset.empty_form.end_date }}</div>
-    <div class="col-2">
-      <button type="button" class="btn btn-sm btn-outline-danger remove-window">&times;</button>
-    </div>
-  </div>
-</template>
 
 <script>
   const total = document.getElementById('id_windows-TOTAL_FORMS');

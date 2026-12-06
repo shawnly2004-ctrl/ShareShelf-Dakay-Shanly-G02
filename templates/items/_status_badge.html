@@ -1,8 +1,17 @@
-{% if r.status == 'pending' %}<span class="badge bg-warning text-dark">Pending</span>
-{% elif r.status == 'approved' %}<span class="badge bg-success">Approved</span>
-{% elif r.status == 'declined' %}<span class="badge bg-danger">Declined</span>
-{% elif r.status == 'borrowed' %}<span class="badge bg-info text-dark">Borrowed</span>
-{% elif r.status == 'overdue' %}<span class="badge bg-danger">Overdue</span>
-{% elif r.status == 'completed' %}<span class="badge bg-primary">Completed</span>
-{% elif r.status == 'expired' %}<span class="badge bg-secondary">Expired</span>
-{% else %}<span class="badge bg-secondary">Cancelled</span>{% endif %}
+{% if r.status == 'pending' %}
+  <span class="status-tag status-tag--pending">Pending</span>
+{% elif r.status == 'approved' %}
+  <span class="status-tag status-tag--approved">Approved</span>
+{% elif r.status == 'declined' %}
+  <span class="status-tag status-tag--error">Declined</span>
+{% elif r.status == 'borrowed' %}
+  <span class="status-tag status-tag--borrowed">Borrowed</span>
+{% elif r.status == 'overdue' %}
+  <span class="status-tag status-tag--error">Overdue</span>
+{% elif r.status == 'completed' %}
+  <span class="status-tag status-tag--approved">Completed</span>
+{% elif r.status == 'expired' %}
+  <span class="status-tag status-tag--neutral">Expired</span>
+{% else %}
+  <span class="status-tag status-tag--neutral">Cancelled</span>
+{% endif %}
