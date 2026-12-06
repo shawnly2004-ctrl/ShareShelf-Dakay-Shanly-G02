@@ -386,7 +386,13 @@ def incoming_requests_view(request):
 @role_required('member')
 @require_GET
 def request_updates_view(request):
-    response = JsonResponse({'version': _request_activity_version(request.user)})
+    response = JsonResponse({
+        'version': _request_activity_version(request.user),
+        'unread_count': Notification.objects.filter(
+            user=request.user,
+            is_read=False,
+        ).count(),
+    })
     response['Cache-Control'] = 'no-store'
     return response
 

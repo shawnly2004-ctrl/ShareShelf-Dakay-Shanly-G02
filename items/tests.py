@@ -446,8 +446,15 @@ class BorrowRequestTests(TestCase):
         initial_version = initial_response.json()['version']
 
         borrow_request = self.make_request(status='approved')
+        Notification.objects.create(
+            user=self.owner,
+            request=borrow_request,
+            notif_type='request_received',
+            message='New request received.',
+        )
         request_version = self.client.get(updates_url).json()['version']
         self.assertNotEqual(initial_version, request_version)
+        self.assertEqual(self.client.get(updates_url).json()['unread_count'], 1)
 
         HandoffConfirmation.objects.create(
             request=borrow_request,
@@ -1067,10 +1074,18 @@ class NotificationTests(TestCase):
             message=f'{self.borrower.email} requested "{self.item.name}".',
         )
         self.client.force_login(self.owner)
+        sidebar_response = self.client.get(reverse('my_items'))
+        self.assertContains(sidebar_response, 'data-unread-notification-count="1"')
+        self.assertContains(sidebar_response, 'Notifications, 1 unread')
+        self.assertContains(sidebar_response, 'has-unread')
+
         response = self.client.get(reverse('notifications'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '1 unread')
         self.assertContains(response, 'notification-entry--unread')
+        self.assertContains(response, 'data-unread-notification-count="1"')
+        self.assertContains(response, 'Notifications, 1 unread')
+        self.assertContains(response, 'accounts/js/site.js')
         self.assertContains(response, 'requested')
 
     def test_unread_count_and_mark_read(self):
@@ -1087,6 +1102,8 @@ class NotificationTests(TestCase):
         )
         self.assertRedirects(response, reverse('notifications'))
         self.assertContains(response, 'Notification marked as read.')
+        self.assertContains(response, 'data-unread-notification-count="0"')
+        self.assertContains(response, 'workspace-notification-badge')
         notification.refresh_from_db()
         self.assertTrue(notification.is_read)
 

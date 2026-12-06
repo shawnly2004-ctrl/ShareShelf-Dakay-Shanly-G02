@@ -172,6 +172,42 @@ class DashboardProfilePresentationTests(TestCase):
         self.assertContains(response, 'Available near you')
         self.assertContains(response, 'Recent lending activity')
 
+    def test_request_notification_and_profile_links_remain_in_sidebar_only(self):
+        member = get_user_model().objects.create_user(
+            email='topbar-member@example.com',
+            password='abc12345',
+            community=self.community,
+            user_type='both',
+        )
+        self.client.force_login(member)
+
+        member_response = self.client.get(reverse('member_dashboard'))
+        member_header = member_response.content.decode().split(
+            '<header class="site-header">',
+            1,
+        )[1].split('</header>', 1)[0]
+        self.assertNotIn('>Requests</a>', member_header)
+        self.assertNotIn('>Notifications</a>', member_header)
+        self.assertNotIn('>Profile</a>', member_header)
+        self.assertContains(member_response, 'Incoming requests')
+        self.assertContains(member_response, 'Notifications')
+        self.assertContains(member_response, 'My profile')
+
+        admin = get_user_model().objects.create_user(
+            email='topbar-admin@example.com',
+            password='abc12345',
+            community=self.community,
+            role='admin',
+        )
+        self.client.force_login(admin)
+        admin_response = self.client.get(reverse('admin_dashboard'))
+        admin_header = admin_response.content.decode().split(
+            '<header class="site-header">',
+            1,
+        )[1].split('</header>', 1)[0]
+        self.assertNotIn('>Requests</a>', admin_header)
+        self.assertNotIn('>Profile</a>', admin_header)
+
     def test_admin_dashboard_renders_community_overview(self):
         admin = get_user_model().objects.create_user(
             email='dashboard-admin@example.com',

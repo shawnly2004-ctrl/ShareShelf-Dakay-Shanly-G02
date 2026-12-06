@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{% load static %}
 {% block title %}My Requests | ShareShelf{% endblock %}
 
 {% block content %}
@@ -15,9 +14,7 @@
       <a href="{% url 'browse_items' %}" class="site-button site-button--primary">Browse items</a>
     </header>
 
-    <div class="request-list" data-request-updates
-         data-request-version="{{ request_version }}"
-         data-request-update-url="{% url 'request_updates' %}">
+    <div class="request-list" data-request-updates data-request-version="{{ request_version }}">
       {% for r in requests %}
         <article class="request-card">
           <div class="request-card-header">
@@ -92,5 +89,4 @@
     </div>
   </div>
 </div>
-<script src="{% static 'items/js/request-auto-refresh.js' %}" defer></script>
 {% endblock %}
