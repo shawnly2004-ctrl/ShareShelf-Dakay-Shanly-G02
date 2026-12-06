@@ -1088,6 +1088,29 @@ class NotificationTests(TestCase):
         self.assertContains(response, 'accounts/js/site.js')
         self.assertContains(response, 'requested')
 
+    def test_request_notification_links_to_the_recipient_request_list(self):
+        for user in (self.owner, self.borrower):
+            Notification.objects.create(
+                user=user,
+                request=self.request,
+                notif_type='request_received',
+                message=f'{self.borrower.email} requested "{self.item.name}".',
+            )
+
+        self.client.force_login(self.owner)
+        owner_response = self.client.get(reverse('notifications'))
+        owner_action = (
+            f'href="{reverse("incoming_requests")}">View incoming request</a>'
+        )
+        self.assertContains(owner_response, owner_action)
+
+        self.client.force_login(self.borrower)
+        borrower_response = self.client.get(reverse('notifications'))
+        borrower_action = (
+            f'href="{reverse("my_requests")}">View borrow request</a>'
+        )
+        self.assertContains(borrower_response, borrower_action)
+
     def test_unread_count_and_mark_read(self):
         notification = Notification.objects.create(
             user=self.owner,
