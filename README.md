@@ -60,8 +60,24 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    When all `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` values are set, the app uses
    PostgreSQL. To use the local SQLite fallback instead, leave those variables unset in `.env`;
    with `DEBUG=False`, missing PostgreSQL settings cause a configuration error rather than a fallback.
-   Profile and item photo uploads use Cloudinary. Add your Cloudinary cloud name, API key, and API
-   secret to `.env` for local uploads; keep these values private and never commit them.
+   Profile and item photo uploads use Cloudinary. To get the credentials, sign in to the
+   [Cloudinary Console](https://console.cloudinary.com/) and open your Image and Video API product
+   environment. Copy the **Cloud name** and **API key** shown in the environment credentials. To
+   view or manage the API secret, open **Settings** (gear icon) and choose **API Keys**, then reveal
+   or copy the secret for the key you are using. The console layout may change, but these values are
+   available from the product environment's credentials and API Keys settings. If you do not have
+   an account yet, create a Cloudinary Image and Video API account first.
+
+   For local uploads, put the values in the project-root `.env` using these variable names:
+   ```dotenv
+   CLOUDINARY_CLOUD_NAME=your-cloud-name
+   CLOUDINARY_API_KEY=your-api-key
+   CLOUDINARY_API_SECRET=your-api-secret
+   ```
+   In Render, add the same three variables under the web service's **Environment** settings instead
+   of putting production credentials in a file. Keep the API secret private: do not commit `.env`,
+   expose the secret in client-side code, or share it in screenshots or chat. If a secret is exposed,
+   rotate it in Cloudinary and update the environment variable.
    To serve local media files and static assets while testing custom error pages with
    `DEBUG=False`, set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`.
    Profile and item photos use Cloudinary when uploaded. Run `python manage.py collectstatic` to
