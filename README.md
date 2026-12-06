@@ -57,9 +57,11 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    Copy-Item .env.example .env
    ```
    Keep `DEBUG=True` only for local development. `.env` is ignored by Git; never commit or share it.
-   To view locally stored photos while testing custom error pages with `DEBUG=False`, set
-   `SERVE_MEDIA_FILES=True` in your local `.env`. This option is for local development only;
-   production should serve uploaded media through its web server or a dedicated storage service.
+   To serve local photos and static assets while testing custom error pages with `DEBUG=False`,
+   set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`. These options
+   are for local development only; production should serve uploaded media and static assets through
+   a web server or dedicated storage service. Run `python manage.py collectstatic` to populate
+   `STATIC_ROOT` for production hosting.
    For deployment, set `ALLOWED_HOSTS` to the hostnames serving the application.
 5. Run migrations and create an admin account
    ```bash

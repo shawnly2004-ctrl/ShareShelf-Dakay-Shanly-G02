@@ -2,78 +2,90 @@
 {% block title %}My Items | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h3 class="mb-0">My Items</h3>
-  {% if can_lend %}
-    <a href="{% url 'item_create' %}" class="btn btn-primary">+ List an item</a>
-  {% endif %}
-</div>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='my_items' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">Your lending shelf</p>
+        <h1>My items</h1>
+        <p>Manage your listings, availability, and item details.</p>
+      </div>
+      {% if can_lend %}
+        <a href="{% url 'item_create' %}" class="site-button site-button--primary">List an item</a>
+      {% endif %}
+    </header>
 
-{% if not can_lend %}
-  <div class="alert alert-info">
-    You're registered as a <strong>Borrower</strong>. To list items, change your type to
-    Lender or Both in your <a href="{% url 'profile_edit' %}">profile</a>.
-  </div>
-{% endif %}
+    {% if not can_lend %}
+      <div class="site-notice" role="status">
+        <div>
+          <strong>Want to share an item?</strong>
+          <p>You're registered as a borrower. Change your member type to Lender or Both in your profile to start listing.</p>
+        </div>
+        <a href="{% url 'profile_edit' %}" class="site-button site-button--outline site-button--small">Edit profile</a>
+      </div>
+    {% endif %}
 
-<div class="row g-3">
-  {% for item in items %}
-  <div class="col-md-4">
-    <div class="card shadow-sm h-100">
-      {% with photo=item.primary_photo %}
-        {% if photo %}
-          <img src="{{ photo.image.url }}" class="card-img-top" alt="{{ item.name }}"
-               style="height:180px;object-fit:cover;">
-        {% else %}
-          <div class="bg-secondary" style="height:180px;"></div>
-        {% endif %}
-      {% endwith %}
-      <div class="card-body">
-        <h5 class="card-title mb-1">{{ item.name }}</h5>
-        <div class="mb-2">
-          <span class="badge bg-info text-dark">{{ item.category.name }}</span>
-          {% if item.status == 'unlisted' %}
-            <span class="badge bg-secondary">Unlisted</span>
-          {% elif item.status == 'on_loan' %}
-            <span class="badge bg-warning text-dark">On loan</span>
-          {% elif item.is_open_now %}
-            <span class="badge bg-success">Available</span>
-          {% else %}
-            <span class="badge bg-warning text-dark">Outside window</span>
+    <div class="item-grid">
+      {% for item in items %}
+        <article class="item-card item-card--managed">
+          <a class="item-card-media" href="{% url 'item_detail' item.pk %}" aria-label="View {{ item.name }}">
+            {% with photo=item.primary_photo %}
+              {% if photo %}
+                <img src="{{ photo.image.url }}" alt="{{ item.name }}" loading="lazy">
+              {% else %}
+                <span class="item-photo-placeholder" aria-hidden="true">ShareShelf</span>
+              {% endif %}
+            {% endwith %}
+          </a>
+          <div class="item-card-body">
+            <div class="item-card-tags">
+              <span class="item-category">{{ item.category.name }}</span>
+              {% include 'items/_item_status_badge.html' %}
+            </div>
+            <h2 class="item-card-title">
+              <a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a>
+            </h2>
+            <p class="item-card-window">
+              {% with window=item.next_window %}
+                {% if window %}
+                  Next available {{ window.start_date|date:"M d" }}–{{ window.end_date|date:"M d, Y" }}
+                {% else %}
+                  No upcoming window
+                {% endif %}
+              {% endwith %}
+              {% with windows=item.windows.all %}
+                {% if windows|length > 1 %}<span class="item-card-more">+{{ windows|length|add:"-1" }} more windows</span>{% endif %}
+              {% endwith %}
+            </p>
+          </div>
+          <div class="item-card-actions">
+            <a href="{% url 'item_detail' item.pk %}" class="site-button site-button--outline site-button--small">View</a>
+            <a href="{% url 'item_edit' item.pk %}" class="site-button site-button--outline site-button--small">Edit</a>
+            <form method="post" action="{% url 'item_toggle' item.pk %}">
+              {% csrf_token %}
+              <button class="site-button site-button--quiet site-button--small">
+                {% if item.status == 'available' %}Unlist{% else %}List{% endif %}
+              </button>
+            </form>
+            <form method="post" action="{% url 'item_delete' item.pk %}"
+                  onsubmit="return confirm('Delete this item permanently?');">
+              {% csrf_token %}
+              <button class="site-button site-button--danger site-button--small">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <div class="site-empty-panel">
+          <span class="site-empty-mark" aria-hidden="true">▤</span>
+          <h2>Your shelf is ready</h2>
+          <p>You haven't listed any items yet. Add something useful for neighbors to borrow.</p>
+          {% if can_lend %}
+            <a href="{% url 'item_create' %}" class="site-button site-button--primary">List your first item</a>
           {% endif %}
         </div>
-        <p class="small text-muted mb-0">
-          {% with window=item.next_window %}
-            {% if window %}Next: {{ window.start_date|date:"M d" }} to {{ window.end_date|date:"M d, Y" }}{% else %}No upcoming window{% endif %}
-          {% endwith %}
-          {% with windows=item.windows.all %}
-            {% if windows|length > 1 %}(+{{ windows|length|add:"-1" }} more){% endif %}
-          {% endwith %}
-        </p>
-      </div>
-      <div class="card-footer bg-white d-flex gap-1">
-        <a href="{% url 'item_detail' item.pk %}" class="btn btn-sm btn-outline-primary">View</a>
-        <a href="{% url 'item_edit' item.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-        <form method="post" action="{% url 'item_toggle' item.pk %}">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-outline-warning">
-            {% if item.status == 'available' %}Unlist{% else %}List{% endif %}
-          </button>
-        </form>
-        <form method="post" action="{% url 'item_delete' item.pk %}"
-              onsubmit="return confirm('Delete this item permanently?');">
-          {% csrf_token %}
-          <button class="btn btn-sm btn-outline-danger">Delete</button>
-        </form>
-      </div>
+      {% endfor %}
     </div>
   </div>
-  {% empty %}
-  <div class="col-12">
-    <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
-      You haven't listed any items yet.
-    </div></div>
-  </div>
-  {% endfor %}
 </div>
 {% endblock %}

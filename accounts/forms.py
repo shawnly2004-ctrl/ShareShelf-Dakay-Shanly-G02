@@ -7,7 +7,16 @@ from django.contrib.auth.password_validation import validate_password
 from .models import User
 
 
-class RegisterForm(forms.ModelForm):
+class AuthAccessibilityMixin:
+    def full_clean(self):
+        super().full_clean()
+        for name, field in self.fields.items():
+            bound_field = self[name]
+            field.widget.attrs['aria-describedby'] = f'{bound_field.auto_id}-feedback'
+            field.widget.attrs['aria-invalid'] = 'true' if bound_field.errors else 'false'
+
+
+class RegisterForm(AuthAccessibilityMixin, forms.ModelForm):
     password1 = forms.CharField(label="Password", widget=forms.PasswordInput)
     password2 = forms.CharField(label="Confirm password", widget=forms.PasswordInput)
 
@@ -62,7 +71,7 @@ class RegisterForm(forms.ModelForm):
         return user
 
 
-class LoginForm(AuthenticationForm):
+class LoginForm(AuthAccessibilityMixin, AuthenticationForm):
     username = forms.EmailField(
         label="Email",
         widget=forms.EmailInput(attrs={'class': 'form-control', 'autofocus': True})
@@ -81,7 +90,7 @@ class LoginForm(AuthenticationForm):
         return self.cleaned_data['username'].lower().strip()
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(AuthAccessibilityMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'email', 'contact_number',

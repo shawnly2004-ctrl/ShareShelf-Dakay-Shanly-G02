@@ -5,6 +5,7 @@ from django.urls import path, include
 from django.urls import re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib.staticfiles.views import serve as serve_static
 from django.views.static import serve
 
 urlpatterns = [
@@ -31,4 +32,18 @@ def get_media_urlpatterns():
     ]
 
 
+def get_static_urlpatterns():
+    if settings.DEBUG or not settings.SERVE_STATIC_FILES:
+        return []
+    static_prefix = re.escape(settings.STATIC_URL.lstrip('/'))
+    return [
+        re_path(
+            rf'^{static_prefix}(?P<path>.*)$',
+            serve_static,
+            {'insecure': True},
+        ),
+    ]
+
+
 urlpatterns += get_media_urlpatterns()
+urlpatterns += get_static_urlpatterns()

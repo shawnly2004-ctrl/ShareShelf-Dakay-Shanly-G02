@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}ShareShelf | Share more with your neighborhood{% endblock %}
+
+{% block content %}
+<section class="landing-hero">
+  <div class="landing-copy">
+    <p class="site-eyebrow">A neighborhood commons</p>
+    <h1>Borrow useful things.<br><span>Lend what you can.</span></h1>
+    <p class="landing-lede">
+      Share tools and everyday items with neighbors nearby. Find what you need,
+      lend what you have, and keep good things in use.
+    </p>
+    <div class="landing-actions">
+      <a class="site-button site-button--primary" href="{% url 'register' %}">Join your community</a>
+      <a class="site-button site-button--outline" href="{% url 'login' %}">I already have an account</a>
+    </div>
+    <p class="landing-neighborhoods">Built for neighbors <span aria-hidden="true">·</span> Made for sharing <span aria-hidden="true">·</span> Close to home</p>
+  </div>
+  <div class="landing-illustration" aria-hidden="true">
+    <div class="landing-shelf">
+      <div class="landing-shelf-label">The neighborhood shelf</div>
+      <div class="landing-shelf-row landing-shelf-row--top">
+        <span class="landing-object landing-object--plant"><i></i><i></i></span>
+        <span class="landing-object landing-object--book"><i></i><i></i><i></i></span>
+        <span class="landing-object landing-object--jar"><i></i></span>
+      </div>
+      <div class="landing-shelf-board"></div>
+      <div class="landing-shelf-row landing-shelf-row--bottom">
+        <span class="landing-object landing-object--tool"><i></i></span>
+        <span class="landing-object landing-object--box"><i></i></span>
+        <span class="landing-object landing-object--basket"><i></i></span>
+      </div>
+      <div class="landing-shelf-board"></div>
+    </div>
+    <p class="landing-illustration-note">Useful things, shared locally.</p>
+  </div>
+</section>
+
+<section class="landing-how" aria-labelledby="landing-how-heading">
+  <div class="site-section-heading">
+    <div>
+      <p class="site-eyebrow">Simple by design</p>
+      <h2 id="landing-how-heading">Sharing starts close to home.</h2>
+    </div>
+    <p>Make better use of what your neighborhood already has.</p>
+  </div>
+  <div class="landing-steps">
+    <article class="landing-step">
+      <span class="landing-step-number">01</span>
+      <h3>List what you can share</h3>
+      <p>Add an item, a few photos, and the times neighbors can borrow it.</p>
+    </article>
+    <article class="landing-step">
+      <span class="landing-step-number">02</span>
+      <h3>Find something nearby</h3>
+      <p>Browse available items in your community and send a borrow request.</p>
+    </article>
+    <article class="landing-step">
+      <span class="landing-step-number">03</span>
+      <h3>Pass it on with care</h3>
+      <p>Confirm pickup and return together, then share your experience.</p>
+    </article>
+  </div>
+</section>
+
+<section class="landing-bottom-cta">
+  <div>
+    <p class="site-eyebrow">Start with one good thing</p>
+    <h2>Make room for more sharing.</h2>
+  </div>
+  <a class="site-button site-button--light" href="{% url 'register' %}">Create your account</a>
+</section>
+{% endblock %}

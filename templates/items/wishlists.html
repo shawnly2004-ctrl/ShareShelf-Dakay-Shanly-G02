@@ -2,59 +2,89 @@
 {% block title %}Wishlist | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <h3 class="mb-0">My Wishlist</h3>
-  <span class="badge bg-primary">{{ active_count }} / 10 active</span>
-</div>
-
-<div class="row g-3">
-  <div class="col-md-5">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <h5>Add wishlist entry</h5>
-        <form method="post">
-          {% csrf_token %}
-          {{ form.non_field_errors }}
-          <div class="mb-3">
-            <label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
-            {{ form.category }}
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="{{ form.keyword.id_for_label }}">Keyword</label>
-            {{ form.keyword }}
-          </div>
-          <button class="btn btn-primary">Add entry</button>
-        </form>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='wishlists' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">What you're looking for</p>
+        <h1>My wishlist</h1>
+        <p>Save categories or keywords and we'll let you know when a match is shared nearby.</p>
       </div>
-    </div>
-  </div>
+      <span class="browse-result-count">{{ active_count }} of 10 active</span>
+    </header>
 
-  <div class="col-md-7">
-    <div class="card shadow-sm">
-      <div class="list-group list-group-flush">
-        {% for entry in entries %}
-        <div class="list-group-item d-flex justify-content-between align-items-center">
+    <div class="wishlist-layout">
+      <section class="site-panel wishlist-form-panel">
+        <div class="site-panel-heading">
           <div>
-            {% if entry.category %}<span class="badge bg-info text-dark">{{ entry.category.name }}</span>{% endif %}
-            {% if entry.keyword %}<strong class="ms-1">{{ entry.keyword }}</strong>{% endif %}
-            {% if entry.is_active %}<span class="badge bg-success ms-2">Active</span>{% else %}<span class="badge bg-secondary ms-2">Inactive</span>{% endif %}
-          </div>
-          <div class="d-flex gap-1">
-            <form method="post" action="{% url 'wishlist_toggle' entry.pk %}">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-outline-primary">{% if entry.is_active %}Deactivate{% else %}Activate{% endif %}</button>
-            </form>
-            <form method="post" action="{% url 'wishlist_delete' entry.pk %}"
-                  onsubmit="return confirm('Delete this wishlist entry?');">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-outline-danger">Delete</button>
-            </form>
+            <h2>Add a wishlist entry</h2>
+            <p>Choose a category, enter a keyword, or do both.</p>
           </div>
         </div>
+        <div class="site-panel-body">
+          {% if form.non_field_errors %}
+            <div class="site-form-alert" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <form method="post" class="site-form">
+            {% csrf_token %}
+            <div class="site-form-field">
+              <label for="{{ form.category.id_for_label }}">Category <span class="field-optional">(optional)</span></label>
+              {{ form.category }}
+            </div>
+            <div class="site-form-field">
+              <label for="{{ form.keyword.id_for_label }}">Keyword <span class="field-optional">(optional)</span></label>
+              {{ form.keyword }}
+              <p class="site-form-help">For example, “drill” or “camping”. Add a category or keyword to save.</p>
+            </div>
+            <button type="submit" class="site-button site-button--primary">Add to wishlist</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="wishlist-entries" aria-label="Saved wishlist entries">
+        {% for entry in entries %}
+          <article class="wishlist-entry">
+            <div class="wishlist-entry-content">
+              <span class="wishlist-entry-mark" aria-hidden="true">☆</span>
+              <div>
+                <h2>
+                  {% if entry.keyword %}{{ entry.keyword }}{% elif entry.category %}{{ entry.category.name }}{% else %}Wishlist entry{% endif %}
+                </h2>
+                <div class="wishlist-entry-meta">
+                  {% if entry.category %}<span>{{ entry.category.name }}</span>{% endif %}
+                  {% if entry.keyword and entry.category %}<span aria-hidden="true">·</span>{% endif %}
+                  {% if entry.keyword %}<span>Keyword match</span>{% endif %}
+                  {% if entry.is_active %}
+                    <span class="status-tag status-tag--available">Active</span>
+                  {% else %}
+                    <span class="status-tag status-tag--neutral">Inactive</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="wishlist-entry-actions">
+              <form method="post" action="{% url 'wishlist_toggle' entry.pk %}">
+                {% csrf_token %}
+                <button class="site-button site-button--outline site-button--small">
+                  {% if entry.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'wishlist_delete' entry.pk %}"
+                    onsubmit="return confirm('Delete this wishlist entry?');">
+                {% csrf_token %}
+                <button class="site-button site-button--danger-outline site-button--small">Delete</button>
+              </form>
+            </div>
+          </article>
         {% empty %}
-        <div class="list-group-item text-center text-muted py-4">No wishlist entries yet.</div>
+          <div class="site-empty-panel">
+            <span class="site-empty-mark" aria-hidden="true">☆</span>
+            <h2>Your wishlist is empty</h2>
+            <p>Save a category or keyword to get notified when a neighbor lists a match.</p>
+          </div>
         {% endfor %}
-      </div>
+      </section>
     </div>
   </div>
 </div>

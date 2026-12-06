@@ -1,0 +1,84 @@
+<aside class="workspace-sidebar" aria-label="Account navigation">
+  <div class="workspace-user">
+    {% if user.profile_photo %}
+      <img class="workspace-avatar" src="{{ user.profile_photo.url }}" alt="">
+    {% else %}
+      <span class="workspace-avatar workspace-avatar--initials" aria-hidden="true">
+        {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+      </span>
+    {% endif %}
+    <span class="workspace-user-copy">
+      <strong>{{ user.first_name|default:user.email }}</strong>
+      <span>{{ user.get_role_display }}{% if user.role != 'admin' %} · {{ user.get_user_type_display }}{% endif %}</span>
+    </span>
+  </div>
+
+  {% if user.role == 'admin' %}
+    <nav class="workspace-links" aria-label="Admin pages">
+      <a class="{% if active_page == 'dashboard' %}is-active{% endif %}"
+         {% if active_page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'admin_dashboard' %}">
+        <span class="workspace-link-mark" aria-hidden="true">⌂</span>Overview
+      </a>
+      <a class="{% if request.resolver_match.url_name == 'manage_users' %}is-active{% endif %}"
+         {% if request.resolver_match.url_name == 'manage_users' %}aria-current="page"{% endif %}
+         href="{% url 'manage_users' %}">
+        <span class="workspace-link-mark" aria-hidden="true">♙</span>Manage members
+      </a>
+      <a class="{% if active_page == 'admin_items' %}is-active{% endif %}"
+         {% if active_page == 'admin_items' %}aria-current="page"{% endif %}
+         href="{% url 'admin_items' %}">
+        <span class="workspace-link-mark" aria-hidden="true">▤</span>All items
+      </a>
+      <a class="{% if active_page == 'admin_requests' %}is-active{% endif %}"
+         {% if active_page == 'admin_requests' %}aria-current="page"{% endif %}
+         href="{% url 'admin_requests' %}">
+        <span class="workspace-link-mark" aria-hidden="true">↔</span>Borrow requests
+      </a>
+      <a class="{% if active_page == 'profile' %}is-active{% endif %}"
+         {% if active_page == 'profile' %}aria-current="page"{% endif %} href="{% url 'profile' %}">
+        <span class="workspace-link-mark" aria-hidden="true">○</span>My profile
+      </a>
+    </nav>
+  {% else %}
+    <nav class="workspace-links" aria-label="Member pages">
+      <a class="{% if active_page == 'dashboard' %}is-active{% endif %}"
+         {% if active_page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'member_dashboard' %}">
+        <span class="workspace-link-mark" aria-hidden="true">⌂</span>Overview
+      </a>
+      <a class="{% if active_page == 'browse' %}is-active{% endif %}"
+         {% if active_page == 'browse' %}aria-current="page"{% endif %}
+         href="{% url 'browse_items' %}">
+        <span class="workspace-link-mark" aria-hidden="true">⌕</span>Browse items
+      </a>
+      <a class="{% if active_page == 'my_items' %}is-active{% endif %}"
+         {% if active_page == 'my_items' %}aria-current="page"{% endif %}
+         href="{% url 'my_items' %}">
+        <span class="workspace-link-mark" aria-hidden="true">▤</span>My items
+      </a>
+      <a class="{% if active_page == 'incoming_requests' %}is-active{% endif %}"
+         {% if active_page == 'incoming_requests' %}aria-current="page"{% endif %}
+         href="{% url 'incoming_requests' %}">
+        <span class="workspace-link-mark" aria-hidden="true">↙</span>Incoming requests
+      </a>
+      <a class="{% if active_page == 'my_requests' %}is-active{% endif %}"
+         {% if active_page == 'my_requests' %}aria-current="page"{% endif %}
+         href="{% url 'my_requests' %}">
+        <span class="workspace-link-mark" aria-hidden="true">↗</span>My borrow requests
+      </a>
+      <a class="{% if active_page == 'wishlists' %}is-active{% endif %}"
+         {% if active_page == 'wishlists' %}aria-current="page"{% endif %}
+         href="{% url 'wishlists' %}">
+        <span class="workspace-link-mark" aria-hidden="true">☆</span>Wishlist
+      </a>
+      <a class="{% if active_page == 'notifications' %}is-active{% endif %}"
+         {% if active_page == 'notifications' %}aria-current="page"{% endif %}
+         href="{% url 'notifications' %}">
+        <span class="workspace-link-mark" aria-hidden="true">♧</span>Notifications
+      </a>
+      <a class="{% if active_page == 'profile' %}is-active{% endif %}"
+         {% if active_page == 'profile' %}aria-current="page"{% endif %} href="{% url 'profile' %}">
+        <span class="workspace-link-mark" aria-hidden="true">○</span>My profile
+      </a>
+    </nav>
+  {% endif %}
+</aside>

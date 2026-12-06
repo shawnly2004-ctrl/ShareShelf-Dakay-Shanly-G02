@@ -2,78 +2,129 @@
 {% block title %}Browse Items | ShareShelf{% endblock %}
 
 {% block content %}
-<h3 class="mb-3">Browse Items</h3>
-
-<form method="get" class="card shadow-sm mb-3">
-  <div class="card-body row g-2">
-    <div class="col-md-4">
-      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search items">
-    </div>
-    <div class="col-md-3">
-      <select name="category" class="form-select">
-        <option value="">All categories</option>
-        {% for category_option in categories %}
-          <option value="{{ category_option.pk }}" {% if category == category_option.pk|stringformat:"s" %}selected{% endif %}>{{ category_option.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-2">
-      <input type="date" name="date" value="{{ date }}" class="form-control" title="Available on this date">
-    </div>
-    <div class="col-md-3">
-      <select name="distance" class="form-select" title="Distance from you">
-        <option value="">Any distance</option>
-        <option value="5" {% if distance == "5" %}selected{% endif %}>Within 5 km</option>
-        <option value="10" {% if distance == "10" %}selected{% endif %}>Within 10 km</option>
-        <option value="25" {% if distance == "25" %}selected{% endif %}>Within 25 km</option>
-      </select>
-    </div>
-    <div class="col-md-1 d-grid"><button class="btn btn-primary">Search</button></div>
-  </div>
-</form>
-
-<div class="row g-3">
-  {% for item in page_obj %}
-  <div class="col-md-4">
-    <div class="card shadow-sm h-100">
-      {% with photo=item.primary_photo %}
-        {% if photo %}
-          <img src="{{ photo.image.url }}" class="card-img-top" alt="{{ item.name }}" style="height:180px;object-fit:cover;">
-        {% else %}
-          <div class="bg-secondary" style="height:180px;"></div>
-        {% endif %}
-      {% endwith %}
-      <div class="card-body">
-        <h5 class="card-title mb-1">{{ item.name }}</h5>
-        <span class="badge bg-info text-dark">{{ item.category.name }}</span>
-        <p class="small text-muted mt-2 mb-0">
-          {{ item.owner.first_name }} · {{ item.owner.barangay|default:"-" }}<br>
-          {% with window=item.next_window %}
-            {% if window %}Next: {{ window.start_date|date:"M d" }} to {{ window.end_date|date:"M d, Y" }}{% else %}No upcoming window{% endif %}
-          {% endwith %}
-        </p>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='browse' %}
+  <div class="workspace-content">
+    <header class="page-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">The neighborhood shelf</p>
+        <h1>Browse items</h1>
+        <p>Find something useful to borrow from a neighbor.</p>
       </div>
-      <div class="card-footer bg-white">
-        <a href="{% url 'item_detail' item.pk %}" class="btn btn-sm btn-outline-primary w-100">View details</a>
+      <span class="browse-result-count">{{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}</span>
+    </header>
+
+    <form method="get" class="site-panel browse-filters" aria-label="Filter available items">
+      <div class="browse-filter-grid">
+        <div class="site-form-field browse-filter-search">
+          <label for="item-search">Search</label>
+          <input id="item-search" type="search" name="q" value="{{ q }}" class="form-control"
+                 placeholder="Item name or description">
+        </div>
+        <div class="site-form-field">
+          <label for="item-category">Category</label>
+          <select id="item-category" name="category" class="form-select">
+            <option value="">All categories</option>
+            {% for category_option in categories %}
+              <option value="{{ category_option.pk }}" {% if category == category_option.pk|stringformat:"s" %}selected{% endif %}>
+                {{ category_option.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="site-form-field">
+          <label for="item-date">Available on</label>
+          <input id="item-date" type="date" name="date" value="{{ date }}" class="form-control">
+        </div>
+        <div class="site-form-field">
+          <label for="item-distance">Distance</label>
+          <select id="item-distance" name="distance" class="form-select">
+            <option value="">Any distance</option>
+            <option value="5" {% if distance == "5" %}selected{% endif %}>Within 5 km</option>
+            <option value="10" {% if distance == "10" %}selected{% endif %}>Within 10 km</option>
+            <option value="25" {% if distance == "25" %}selected{% endif %}>Within 25 km</option>
+          </select>
+        </div>
+        <div class="browse-filter-actions">
+          <button type="submit" class="site-button site-button--primary">Search items</button>
+          {% if q or category or date or distance %}
+            <a class="site-button site-button--outline" href="{% url 'browse_items' %}">Clear</a>
+          {% endif %}
+        </div>
       </div>
+    </form>
+
+    <div class="item-grid">
+      {% for item in page_obj %}
+        <article class="item-card">
+          <a class="item-card-media" href="{% url 'item_detail' item.pk %}" aria-label="View {{ item.name }}">
+            {% with photo=item.primary_photo %}
+              {% if photo %}
+                <img src="{{ photo.image.url }}" alt="{{ item.name }}" loading="lazy">
+              {% else %}
+                <span class="item-photo-placeholder" aria-hidden="true">ShareShelf</span>
+              {% endif %}
+            {% endwith %}
+          </a>
+          <div class="item-card-body">
+            <div class="item-card-tags">
+              <span class="item-category">{{ item.category.name }}</span>
+              <span class="status-tag status-tag--available">Available</span>
+            </div>
+            <h2 class="item-card-title">
+              <a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a>
+            </h2>
+            <p class="item-card-owner">
+              Shared by {{ item.owner.first_name|default:item.owner.email }}
+              {% if item.owner.barangay %}<span aria-hidden="true">·</span> {{ item.owner.barangay }}{% endif %}
+            </p>
+            <p class="item-card-window">
+              {% with window=item.next_window %}
+                {% if window %}
+                  Next available {{ window.start_date|date:"M d" }}–{{ window.end_date|date:"M d, Y" }}
+                {% else %}
+                  No upcoming window
+                {% endif %}
+              {% endwith %}
+            </p>
+          </div>
+          <div class="item-card-footer">
+            <a class="site-button site-button--outline site-button--small" href="{% url 'item_detail' item.pk %}">
+              View item
+            </a>
+          </div>
+        </article>
+      {% empty %}
+        <div class="site-empty-panel">
+          <span class="site-empty-mark" aria-hidden="true">⌕</span>
+          <h2>No matching items</h2>
+          <p>Try changing your search or filters to see what neighbors are sharing.</p>
+          {% if q or category or date or distance %}
+            <a class="site-button site-button--outline" href="{% url 'browse_items' %}">Clear filters</a>
+          {% endif %}
+        </div>
+      {% endfor %}
     </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="site-pagination" aria-label="Browse results pages">
+        <ul class="pagination justify-content-center mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+            </li>
+          {% endif %}
+          <li class="page-item disabled" aria-current="page">
+            <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          </li>
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
   </div>
-  {% empty %}
-  <div class="col-12"><div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
-    No items found.
-  </div></div></div>
-  {% endfor %}
 </div>
-
-{% if page_obj.paginator.num_pages > 1 %}
-<nav class="mt-3"><ul class="pagination justify-content-center mb-0">
-  {% if page_obj.has_previous %}
-    <li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">Previous</a></li>
-  {% endif %}
-  <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-  {% if page_obj.has_next %}
-    <li class="page-item"><a class="page-link" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next</a></li>
-  {% endif %}
-</ul></nav>
-{% endif %}
 {% endblock %}

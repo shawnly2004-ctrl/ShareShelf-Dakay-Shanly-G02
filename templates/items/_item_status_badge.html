@@ -1,0 +1,15 @@
+{% if item.status == 'unlisted' %}
+  <span class="status-tag status-tag--neutral">Unlisted</span>
+{% elif item.status == 'on_loan' %}
+  <span class="status-tag status-tag--warning">On loan</span>
+{% elif item.is_open_now %}
+  <span class="status-tag status-tag--available">Available now</span>
+{% else %}
+  {% with window=item.next_window %}
+    {% if window %}
+      <span class="status-tag status-tag--available">Upcoming</span>
+    {% else %}
+      <span class="status-tag status-tag--neutral">No upcoming dates</span>
+    {% endif %}
+  {% endwith %}
+{% endif %}

@@ -1,64 +1,93 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}My Dashboard | ShareShelf{% endblock %}
 
 {% block content %}
-<h3 class="mb-1">Welcome, {{ user.first_name }}!</h3>
-<p class="text-muted mb-4">{{ user.get_user_type_display }} in {{ user.barangay }}</p>
-
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card shadow-sm h-100"><div class="card-body">
-      <h5>My Items</h5>
-      <div class="display-6">{{ my_items_count }}</div>
-      <p class="text-muted small mb-2">{{ my_active_count }} currently available</p>
-      <a href="{% url 'my_items' %}" class="btn btn-sm btn-outline-primary">Manage</a>
-      {% if user.user_type != 'borrower' %}
-        <a href="{% url 'item_create' %}" class="btn btn-sm btn-primary">+ List item</a>
-      {% endif %}
-    </div></div>
-  </div>
-  <div class="col-md-4">
-    <div class="card shadow-sm h-100"><div class="card-body">
-      <h5>Pending Requests</h5>
-      <p class="mb-1"><strong>{{ incoming_pending }}</strong> waiting for your approval</p>
-      <p class="mb-2"><strong>{{ my_pending }}</strong> of your requests awaiting a reply</p>
-      <a href="{% url 'incoming_requests' %}" class="btn btn-sm btn-outline-primary">Incoming</a>
-      <a href="{% url 'my_requests' %}" class="btn btn-sm btn-outline-secondary">My requests</a>
-    </div></div>
-  </div>
-  <div class="col-md-4">
-    <div class="card shadow-sm h-100"><div class="card-body">
-      <h5>Borrow / Lend History</h5>
-      {% for r in history %}
-        <div class="small mb-1">
-          {% if r.borrower_id == user.id %}Borrowing{% else %}Lending{% endif %}
-          <strong>{{ r.item.name }}</strong> {% include 'items/_status_badge.html' %}
-        </div>
-      {% empty %}
-        <p class="text-muted mb-0">No activity yet.</p>
-      {% endfor %}
-    </div></div>
-  </div>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-2">
-  <h5 class="mb-0">Nearby available items</h5>
-  <a href="{% url 'browse_items' %}" class="small">Browse all</a>
-</div>
-<div class="row g-3">
-  {% for item in nearby_items %}
-  <div class="col-md-4 col-lg-2">
-    <a href="{% url 'item_detail' item.pk %}" class="text-decoration-none text-dark">
-      <div class="card shadow-sm h-100">
-        {% with photo=item.primary_photo %}
-          {% if photo %}<img src="{{ photo.image.url }}" class="card-img-top" alt="{{ item.name }}" style="height:100px;object-fit:cover;">{% endif %}
-        {% endwith %}
-        <div class="card-body p-2"><div class="small fw-semibold">{{ item.name }}</div></div>
+<div class="workspace-layout">
+  {% include 'accounts/_workspace_sidebar.html' with active_page='dashboard' %}
+  <div class="workspace-content">
+    <header class="dashboard-welcome">
+    <div class="dashboard-welcome-main">
+      <span class="dashboard-welcome-mark" aria-hidden="true">
+        <img src="{% static 'accounts/img/shareshelf-mark.svg' %}" alt="">
+      </span>
+      <div class="dashboard-welcome-copy">
+        <p class="site-eyebrow site-eyebrow--compact">{{ user.get_user_type_display }} · {{ user.barangay|default:"Your neighborhood" }}</p>
+        <h1>Hello, {{ user.first_name|default:user.email }}</h1>
+        <p>Your neighborhood lending activity, all in one place.</p>
       </div>
-    </a>
+    </div>
+    <div class="dashboard-quick-links">
+      <a class="site-button site-button--outline" href="{% url 'browse_items' %}">Browse items</a>
+      {% if user.user_type != 'borrower' %}
+        <a class="site-button site-button--primary" href="{% url 'item_create' %}">List an item</a>
+      {% endif %}
+    </div>
+    </header>
+
+<section class="dashboard-stats" aria-label="Your activity summary">
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">My listed items</span>
+    <strong class="dashboard-stat-value">{{ my_items_count }}</strong>
+    <span class="dashboard-stat-note">{{ my_active_count }} currently available</span>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">Incoming requests</span>
+    <strong class="dashboard-stat-value">{{ incoming_pending }}</strong>
+    <a class="dashboard-stat-note site-text-link" href="{% url 'incoming_requests' %}">Review requests</a>
+  </article>
+  <article class="dashboard-stat">
+    <span class="dashboard-stat-label">My pending requests</span>
+    <strong class="dashboard-stat-value">{{ my_pending }}</strong>
+    <a class="dashboard-stat-note site-text-link" href="{% url 'my_requests' %}">See my requests</a>
+  </article>
+</section>
+
+<section class="dashboard-section" aria-labelledby="nearby-heading">
+  <div class="dashboard-section-heading">
+    <h2 id="nearby-heading">Available near you</h2>
+    <a href="{% url 'browse_items' %}">Browse all items</a>
   </div>
-  {% empty %}
-  <div class="col-12 text-muted">No items from other members yet.</div>
-  {% endfor %}
+  <div class="nearby-grid">
+    {% for item in nearby_items %}
+      <a class="nearby-card" href="{% url 'item_detail' item.pk %}">
+        {% with photo=item.primary_photo %}
+          {% if photo %}
+            <img src="{{ photo.image.url }}" alt="{{ item.name }}">
+          {% else %}
+            <span class="nearby-placeholder" aria-hidden="true">ShareShelf</span>
+          {% endif %}
+        {% endwith %}
+        <span class="nearby-card-body">
+          <span class="nearby-card-title">{{ item.name }}</span>
+          <span class="nearby-card-meta">{{ item.category.name }} · {{ item.owner.barangay|default:item.owner.community.name }}</span>
+        </span>
+      </a>
+    {% empty %}
+      <div class="site-panel site-empty" style="grid-column: 1 / -1;">
+        No items from other members are available nearby yet. Check back soon or browse all listings.
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="dashboard-section" aria-labelledby="history-heading">
+  <div class="dashboard-section-heading">
+    <h2 id="history-heading">Recent lending activity</h2>
+    <a href="{% url 'my_requests' %}">View my requests</a>
+  </div>
+  <div class="site-panel">
+    {% for r in history %}
+      <div class="dashboard-history-row">
+        <span class="dashboard-history-type">{% if r.borrower_id == user.id %}Borrowing{% else %}Lending{% endif %}</span>
+        <a class="dashboard-history-item" href="{% url 'item_detail' r.item.pk %}">{{ r.item.name }}</a>
+        <span>{% include 'items/_status_badge.html' %}</span>
+      </div>
+    {% empty %}
+      <div class="site-empty">No activity yet. Browse nearby items or list something for your neighbors.</div>
+    {% endfor %}
+  </div>
+</section>
+  </div>
 </div>
 {% endblock %}

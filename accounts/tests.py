@@ -1,15 +1,17 @@
 from datetime import timedelta
 
+from django import forms
 from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.template.loader import render_to_string
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import get_resolver, include, path, reverse
 from django.utils import timezone
 
 from config.views import custom_500_view
-from .forms import ProfileForm, RegisterForm
+from .forms import AuthAccessibilityMixin, LoginForm, ProfileForm, RegisterForm
 from .validators import LetterAndNumberValidator
 
 
@@ -66,6 +68,150 @@ class LetterAndNumberValidatorTests(SimpleTestCase):
     def test_rejects_password_without_letter(self):
         with self.assertRaises(ValidationError):
             self.validator.validate("12345678")
+
+
+class AuthPresentationTests(SimpleTestCase):
+    def test_login_template_renders_csrf_and_auth_assets(self):
+        request = RequestFactory().get('/login/')
+        form = LoginForm(request=request)
+
+        content = render_to_string(
+            'accounts/login.html',
+            {'form': form, 'messages': []},
+            request=request,
+        )
+
+        self.assertIn('name="csrfmiddlewaretoken"', content)
+        self.assertIn('/static/accounts/css/auth.css', content)
+        self.assertIn('/static/accounts/img/shareshelf-mark.svg', content)
+        self.assertIn('aria-describedby="id_username-feedback"', content)
+        self.assertNotIn('(required)', content)
+        self.assertEqual(content.count('href="/register/"'), 1)
+        self.assertIn('A neighborhood commons for things worth sharing', content)
+        self.assertIn('ShareShelf Company', content)
+
+    def test_registration_template_uses_compact_single_panel_layout(self):
+        class RegistrationPreviewForm(forms.Form):
+            first_name = forms.CharField()
+            community = forms.CharField()
+            password1 = forms.CharField(widget=forms.PasswordInput)
+
+        content = render_to_string(
+            'accounts/register.html',
+            {'form': RegistrationPreviewForm(), 'messages': []},
+            request=RequestFactory().get('/register/'),
+        )
+
+        self.assertIn('auth-page--register', content)
+        self.assertIn('Create your account', content)
+
+    def test_invalid_auth_field_is_marked_for_assistive_technology(self):
+        class EmailForm(AuthAccessibilityMixin, forms.Form):
+            email = forms.EmailField()
+
+        form = EmailForm(data={'email': 'not-an-email'})
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.fields['email'].widget.attrs['aria-invalid'],
+            'true',
+        )
+
+
+class LandingPageTests(SimpleTestCase):
+    def test_homepage_shows_public_landing_page(self):
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'accounts/landing.html')
+        self.assertContains(response, 'Borrow useful things.')
+        self.assertContains(response, 'Join your community')
+        self.assertContains(response, 'I already have an account')
+
+
+class DashboardProfilePresentationTests(TestCase):
+    def setUp(self):
+        from .models import Community
+
+        self.community = Community.objects.create(
+            name='Presentation Test Community',
+            barangay='Test Barangay',
+            city='Cebu City',
+        )
+
+    def test_authenticated_homepage_redirects_to_dashboard(self):
+        user = get_user_model().objects.create_user(
+            email='homepage-member@example.com',
+            password='abc12345',
+            community=self.community,
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('dashboard'))
+
+    def test_member_dashboard_renders_activity_and_nearby_sections(self):
+        user = get_user_model().objects.create_user(
+            email='dashboard-member@example.com',
+            password='abc12345',
+            first_name='Member',
+            community=self.community,
+            user_type='both',
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('member_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'accounts/member_dashboard.html')
+        self.assertContains(response, 'Hello, Member')
+        self.assertContains(response, 'aria-label="Member pages"')
+        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(response, 'Available near you')
+        self.assertContains(response, 'Recent lending activity')
+
+    def test_admin_dashboard_renders_community_overview(self):
+        admin = get_user_model().objects.create_user(
+            email='dashboard-admin@example.com',
+            password='abc12345',
+            community=self.community,
+            role='admin',
+        )
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse('admin_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'accounts/admin_dashboard.html')
+        self.assertContains(response, 'aria-label="Admin pages"')
+        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(response, 'Community overview')
+        self.assertContains(response, 'Recently joined members')
+
+    def test_profile_and_profile_edit_render_their_account_sections(self):
+        user = get_user_model().objects.create_user(
+            email='presentation-profile@example.com',
+            password='abc12345',
+            first_name='Profile',
+            last_name='Member',
+            community=self.community,
+            user_type='both',
+        )
+        self.client.force_login(user)
+
+        profile_response = self.client.get(reverse('profile'))
+        edit_response = self.client.get(reverse('profile_edit'))
+
+        self.assertEqual(profile_response.status_code, 200)
+        self.assertContains(profile_response, 'aria-current="page"')
+        self.assertContains(profile_response, 'My profile')
+        self.assertContains(profile_response, 'Received ratings')
+        self.assertContains(profile_response, 'Ratings from completed lending exchanges')
+        self.assertEqual(edit_response.status_code, 200)
+        self.assertTemplateUsed(edit_response, 'accounts/profile_edit.html')
+        self.assertContains(edit_response, 'Save changes')
 
 
 class SDDAccountFeatureTests(TestCase):

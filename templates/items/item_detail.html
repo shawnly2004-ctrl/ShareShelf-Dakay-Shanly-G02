@@ -2,67 +2,123 @@
 {% block title %}{{ item.name }} | ShareShelf{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-8">
-    <div class="card shadow-sm">
-      {% if item.photos.all %}
-      <div id="itemCarousel" class="carousel slide">
-        <div class="carousel-inner">
-          {% for photo in item.photos.all %}
-          <div class="carousel-item {% if forloop.first %}active{% endif %}">
-            <img src="{{ photo.image.url }}" class="d-block w-100" alt="{{ item.name }}"
-                 style="max-height:380px;object-fit:cover;">
-          </div>
-          {% endfor %}
-        </div>
-        {% if item.photos.all|length > 1 %}
-        <button class="carousel-control-prev" type="button" data-bs-target="#itemCarousel" data-bs-slide="prev">
-          <span class="carousel-control-prev-icon"></span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#itemCarousel" data-bs-slide="next">
-          <span class="carousel-control-next-icon"></span>
-        </button>
-        {% endif %}
+<div class="workspace-layout">
+  {% if user.role == 'admin' %}
+    {% include 'accounts/_workspace_sidebar.html' with active_page='admin_items' %}
+  {% elif is_owner %}
+    {% include 'accounts/_workspace_sidebar.html' with active_page='my_items' %}
+  {% else %}
+    {% include 'accounts/_workspace_sidebar.html' with active_page='browse' %}
+  {% endif %}
+  <div class="workspace-content">
+    <header class="page-heading item-detail-heading">
+      <div>
+        <p class="site-eyebrow site-eyebrow--compact">{{ item.category.name }} · Shared by {{ item.owner.first_name|default:item.owner.email }}</p>
+        <h1>{{ item.name }}</h1>
+        <p>Item details and availability for your neighborhood.</p>
       </div>
+      {% if is_owner %}
+        <a href="{% url 'my_items' %}" class="site-button site-button--outline">Back to my items</a>
+      {% elif user.role == 'admin' %}
+        <a href="{% url 'admin_items' %}" class="site-button site-button--outline">Back to all items</a>
+      {% else %}
+        <a href="{% url 'browse_items' %}" class="site-button site-button--outline">Back to browse</a>
       {% endif %}
-      <div class="card-body p-4">
-        <h3 class="mb-2">{{ item.name }}</h3>
-        <div class="mb-3">
-          <span class="badge bg-info text-dark">{{ item.category.name }}</span>
-          {% if item.item_condition %}
-            <span class="badge bg-dark">{{ item.item_condition }}</span>
-          {% endif %}
-          {% if item.status == 'unlisted' %}
-            <span class="badge bg-secondary">Unlisted</span>
-          {% elif item.status == 'on_loan' %}
-            <span class="badge bg-warning text-dark">On loan</span>
-          {% elif item.is_open_now %}
-            <span class="badge bg-success">Available now</span>
+    </header>
+
+    <div class="item-detail-layout">
+      <div class="item-detail-main">
+        <section class="site-panel item-gallery" aria-label="Photos of {{ item.name }}">
+          {% if item.photos.all %}
+            <div id="itemCarousel" class="carousel slide">
+              <div class="carousel-inner">
+                {% for photo in item.photos.all %}
+                  <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    <img src="{{ photo.image.url }}" class="item-gallery-image" alt="{{ item.name }} photo {{ forloop.counter }}">
+                  </div>
+                {% endfor %}
+              </div>
+              {% if item.photos.all|length > 1 %}
+                <button class="carousel-control-prev" type="button" data-bs-target="#itemCarousel" data-bs-slide="prev"
+                        aria-label="Previous photo">
+                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#itemCarousel" data-bs-slide="next"
+                        aria-label="Next photo">
+                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                </button>
+              {% endif %}
+            </div>
           {% else %}
-            <span class="badge bg-warning text-dark">Outside availability window</span>
+            <div class="item-gallery-placeholder" aria-hidden="true">ShareShelf</div>
           {% endif %}
-        </div>
+        </section>
 
-        <p>{{ item.description|linebreaksbr }}</p>
+        <section class="site-panel item-description-panel">
+          <div class="site-panel-heading">
+            <h2>About this item</h2>
+            <div class="item-card-tags">
+              {% if item.item_condition %}<span class="item-category">{{ item.item_condition }}</span>{% endif %}
+              {% include 'items/_item_status_badge.html' %}
+            </div>
+          </div>
+          <div class="site-panel-body">
+            {% if item.description %}
+              <p class="item-description">{{ item.description|linebreaksbr }}</p>
+            {% else %}
+              <p class="item-description item-description--muted">No description provided.</p>
+            {% endif %}
+          </div>
+        </section>
 
-        <table class="table table-borderless mb-3">
-          <tr><th style="width:35%">Available windows</th>
-              <td>{% for window in item.windows.all %}{{ window.start_date|date:"M d, Y" }} to {{ window.end_date|date:"M d, Y" }}<br>{% empty %}-{% endfor %}</td></tr>
-          <tr><th>Owner</th><td>{{ item.owner.first_name }} {{ item.owner.last_name }}</td></tr>
-          <tr><th>Pickup area</th><td>{{ item.owner.barangay|default:"Not set" }}</td></tr>
-          {% if item.pickup_note %}<tr><th>Pickup note</th><td>{{ item.pickup_note }}</td></tr>{% endif %}
-        </table>
-
-           {% if is_owner %}
-          <a href="{% url 'item_edit' item.pk %}" class="btn btn-primary">Edit</a>
-          <a href="{% url 'my_items' %}" class="btn btn-outline-secondary">Back to my items</a>
-        {% elif user.role == 'admin' %}
-          <a href="{% url 'admin_items' %}" class="btn btn-outline-secondary">Back to all items</a>
-        {% else %}
-          <a href="{% url 'request_create' item.pk %}" class="btn btn-primary">Request to borrow</a>
-          <a href="{% url 'browse_items' %}" class="btn btn-outline-secondary">Back to browse</a>
-        {% endif %}
+        <section class="site-panel item-availability-panel" aria-labelledby="availability-heading">
+          <div class="site-panel-heading">
+            <h2 id="availability-heading">Availability</h2>
+          </div>
+          <div class="item-availability-list">
+            {% for window in item.windows.all %}
+              <div class="item-availability-row">
+                <span class="availability-calendar-mark" aria-hidden="true">◷</span>
+                <span>{{ window.start_date|date:"M d, Y" }} to {{ window.end_date|date:"M d, Y" }}</span>
+              </div>
+            {% empty %}
+              <p class="site-empty">No availability windows have been added.</p>
+            {% endfor %}
+          </div>
+        </section>
       </div>
+
+      <aside class="item-detail-sidebar">
+        <section class="site-panel item-owner-panel" aria-labelledby="owner-heading">
+          <div class="site-panel-body">
+            <p class="site-eyebrow site-eyebrow--compact">Lent by</p>
+            <h2 id="owner-heading" class="item-owner-name">
+              {{ item.owner.first_name|default:item.owner.email }}{% if item.owner.last_name %} {{ item.owner.last_name }}{% endif %}
+            </h2>
+            <p class="item-owner-location">{{ item.owner.barangay|default:"Neighborhood member" }}</p>
+            {% if item.pickup_note %}
+              <div class="item-pickup-note">
+                <strong>Pickup note</strong>
+                <p>{{ item.pickup_note|linebreaksbr }}</p>
+              </div>
+            {% endif %}
+            {% if is_owner %}
+              <div class="item-detail-actions">
+                <a href="{% url 'item_edit' item.pk %}" class="site-button site-button--primary">Edit listing</a>
+              </div>
+            {% elif user.role == 'admin' %}
+              <p class="item-owner-hint">You are viewing this listing as a community administrator.</p>
+            {% else %}
+              <p class="item-owner-hint">Choose your dates from the listed availability windows when you request this item.</p>
+              {% if item.status == 'available' %}
+                <div class="item-detail-actions">
+                  <a href="{% url 'request_create' item.pk %}" class="site-button site-button--primary">Request to borrow</a>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </section>
+      </aside>
     </div>
   </div>
 </div>

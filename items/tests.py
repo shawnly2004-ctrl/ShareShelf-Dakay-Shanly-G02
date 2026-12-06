@@ -189,6 +189,30 @@ class ItemWorkflowTests(TestCase):
             f"{reverse('login')}?next={reverse('my_items')}",
         )
 
+    def test_listing_and_detail_screens_share_the_workspace_layout(self):
+        today = timezone.localdate()
+        item = self.create_item(
+            'Workspace listing',
+            self.owner,
+            self.category,
+            today + timedelta(days=1),
+            today + timedelta(days=5),
+        )
+
+        list_response = self.client.get(reverse('my_items'))
+        create_response = self.client.get(reverse('item_create'))
+        edit_response = self.client.get(reverse('item_edit', args=[item.pk]))
+        detail_response = self.client.get(reverse('item_detail', args=[item.pk]))
+
+        for response in (list_response, create_response, edit_response, detail_response):
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'aria-label="Member pages"')
+        self.assertContains(list_response, item.name)
+        self.assertContains(create_response, 'Availability windows')
+        self.assertContains(edit_response, 'Current photos')
+        self.assertContains(detail_response, 'About this item')
+        self.assertContains(detail_response, 'Availability')
+
     def test_create_filter_and_toggle_items(self):
         today = timezone.localdate()
         window_start = today + timedelta(days=1)
@@ -284,6 +308,8 @@ class ItemWorkflowTests(TestCase):
             'category': str(self.category.pk),
             'date': (today + timedelta(days=2)).isoformat(),
         })
+        self.assertContains(response, 'Filter available items')
+        self.assertContains(response, 'The neighborhood shelf')
         self.assertContains(response, neighbor_item.name)
         self.assertNotContains(
             response,
@@ -377,7 +403,6 @@ class BorrowRequestTests(TestCase):
             gap_form,
             "Your dates must fall entirely inside one of the item's availability windows.",
         )
-
         spanning_form = self.form_for(
             self.windows[0][1] - timedelta(days=1),
             self.windows[1][0] + timedelta(days=1),
@@ -392,6 +417,25 @@ class BorrowRequestTests(TestCase):
             self.windows[2][0] + timedelta(days=8),
         )
         self.assert_non_field_error(too_long_form, "A loan can last at most 7 days.")
+
+    def test_request_cards_explain_pickup_and_return_confirmation(self):
+        borrow_request = self.make_request(status='approved')
+        self.client.force_login(self.borrower)
+
+        pickup_response = self.client.get(reverse('my_requests'))
+
+        self.assertContains(pickup_response, 'Confirm pickup')
+        self.assertContains(pickup_response, 'both confirm after the item is handed over')
+
+        borrow_request.status = 'borrowed'
+        borrow_request.save(update_fields=['status'])
+        return_response = self.client.get(reverse('my_requests'))
+        self.assertContains(return_response, 'Confirm return')
+        self.assertContains(return_response, 'both confirm after the item is returned')
+
+        self.client.force_login(self.owner)
+        incoming_response = self.client.get(reverse('incoming_requests'))
+        self.assertContains(incoming_response, 'Confirm return')
 
     def test_request_form_rejects_past_and_reversed_dates(self):
         today = timezone.localdate()
@@ -841,6 +885,9 @@ class RatingTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
         self.client.force_login(self.borrower)
+        rating_page = self.client.get(reverse('rating_create', args=[self.request.pk]))
+        self.assertContains(rating_page, 'How was your exchange?')
+        self.assertContains(rating_page, 'class="rating-options"')
         response = self.client.post(
             reverse('rating_create', args=[self.request.pk]),
             {'score': '5', 'review_text': 'Great lender'},
@@ -997,6 +1044,8 @@ class NotificationTests(TestCase):
         self.client.force_login(self.owner)
         response = self.client.get(reverse('notifications'))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '1 unread')
+        self.assertContains(response, 'notification-entry--unread')
         self.assertContains(response, 'requested')
 
     def test_unread_count_and_mark_read(self):
@@ -1148,6 +1197,8 @@ class WishlistTests(TestCase):
         self.client.force_login(self.borrower)
         response = self.client.get(reverse('wishlists'))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Add a wishlist entry')
+        self.assertContains(response, 'Your wishlist is empty')
 
         response = self.client.post(reverse('wishlists'), {
             'category': self.category.pk,

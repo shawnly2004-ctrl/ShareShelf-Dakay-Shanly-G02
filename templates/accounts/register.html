@@ -1,28 +1,52 @@
-{% extends 'base.html' %}
-{% block title %}Register | ShareShelf{% endblock %}
+{% extends 'accounts/auth_base.html' %}
+{% block title %}Create account | ShareShelf{% endblock %}
+{% block page_class %}auth-page--register{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h3 class="mb-3">Create your ShareShelf account</h3>
-        <form method="post" novalidate>
-          {% csrf_token %}
-          {% for field in form %}
-            <div class="mb-3">
-              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-              {% for error in field.errors %}
-                <div class="text-danger small">{{ error }}</div>
-              {% endfor %}
-            </div>
-          {% endfor %}
-          <button type="submit" class="btn btn-primary w-100">Register</button>
-        </form>
-        <p class="mt-3 mb-0 text-center">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% block nav_action %}
+  <span>Already a member?</span>
+  <a href="{% url 'login' %}">Log in</a>
+{% endblock %}
+
+{% block auth_content %}
+  <p class="auth-eyebrow">Join the commons</p>
+  <h2 class="auth-heading" id="auth-heading">Create your account</h2>
+  <p class="auth-description">Get started sharing with neighbors in your community.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="auth-message auth-message--error" role="alert">
+        {% for error in form.non_field_errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
       </div>
+    {% endif %}
+
+    <div class="auth-form-grid">
+      {% for field in form %}
+        {% if field.name == 'first_name' %}
+          <h3 class="auth-form-section">Your details</h3>
+        {% elif field.name == 'community' %}
+          <h3 class="auth-form-section">Your neighborhood</h3>
+        {% elif field.name == 'password1' %}
+          <h3 class="auth-form-section">Secure your account</h3>
+        {% endif %}
+        <div class="auth-field auth-field--{{ field.name }}{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="auth-required">(required)</span>{% endif %}
+          </label>
+          {{ field }}
+          <div class="auth-feedback" id="{{ field.auto_id }}-feedback">
+            {% for error in field.errors %}
+              <p class="auth-error" role="alert">{{ error }}</p>
+            {% endfor %}
+            {% if field.help_text %}<p>{{ field.help_text }}</p>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
     </div>
-  </div>
-</div>
+
+    <button type="submit" class="auth-submit">Create your account</button>
+  </form>
+
+  <p class="auth-form-note">Already have an account? <a class="auth-inline-link" href="{% url 'login' %}">Log in</a></p>
 {% endblock %}
