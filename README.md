@@ -57,6 +57,9 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    Copy-Item .env.example .env
    ```
    Keep `DEBUG=True` only for local development. `.env` is ignored by Git; never commit or share it.
+   When all `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` values are set, the app uses
+   PostgreSQL. To use the local SQLite fallback instead, leave those variables unset in `.env`;
+   with `DEBUG=False`, missing PostgreSQL settings cause a configuration error rather than a fallback.
    To serve local photos and static assets while testing custom error pages with `DEBUG=False`,
    set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`. These options
    are for local development only; production should serve uploaded media and static assets through
