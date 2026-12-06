@@ -60,11 +60,12 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    When all `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` values are set, the app uses
    PostgreSQL. To use the local SQLite fallback instead, leave those variables unset in `.env`;
    with `DEBUG=False`, missing PostgreSQL settings cause a configuration error rather than a fallback.
-   To serve local photos and static assets while testing custom error pages with `DEBUG=False`,
-   set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`. These options
-   are for local development only; production should serve uploaded media and static assets through
-   a web server or dedicated storage service. Run `python manage.py collectstatic` to populate
-   `STATIC_ROOT` for production hosting.
+   Profile and item photo uploads use Cloudinary. Add your Cloudinary cloud name, API key, and API
+   secret to `.env` for local uploads; keep these values private and never commit them.
+   To serve local media files and static assets while testing custom error pages with
+   `DEBUG=False`, set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`.
+   Profile and item photos use Cloudinary when uploaded. Run `python manage.py collectstatic` to
+   populate `STATIC_ROOT` for production hosting.
    For deployment, set `ALLOWED_HOSTS` to the hostnames serving the application.
 5. Run migrations and create an admin account
    ```bash
@@ -101,6 +102,9 @@ Set these environment variables in Render's dashboard; do not commit production 
 | `CSRF_COOKIE_SECURE` | `True` |
 | `SECURE_HSTS_SECONDS` | Keep `0` until HTTPS is confirmed; enable HSTS afterwards |
 | `SERVE_STATIC_FILES` | `False` or unset |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 | `DB_NAME` | Supabase database name |
 | `DB_USER` | Supabase database user |
 | `DB_PASSWORD` | Supabase database password |
@@ -119,9 +123,10 @@ variables. Do not leave migrations in the recurring build or start command. To v
 database has no pending migrations, run `python manage.py migrate --check` from that same
 environment. Do not run these commands with `--settings=config.test_settings`.
 
-WhiteNoise serves collected CSS, JavaScript, and other static assets. User-uploaded media is
-stored under `MEDIA_ROOT`; Render's default filesystem is ephemeral, so uploads need persistent
-storage before they can be relied on across deployments.
+WhiteNoise serves collected CSS, JavaScript, and other static assets. Profile and item photos are
+uploaded to Cloudinary and delivered from Cloudinary URLs, so Render's ephemeral filesystem is not
+used for those uploads. Existing local or Render media files are not copied automatically; upload
+them again or migrate them separately if they need to be retained.
 
 ## Running tests
 

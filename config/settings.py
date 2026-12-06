@@ -51,10 +51,35 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'cloudinary',
     'accounts',
     'items',
     
 ]
+
+cloudinary_credentials = {
+    'cloud_name': os.getenv('CLOUDINARY_CLOUD_NAME'),
+    'api_key': os.getenv('CLOUDINARY_API_KEY'),
+    'api_secret': os.getenv('CLOUDINARY_API_SECRET'),
+}
+provided_cloudinary_credentials = {
+    key: value for key, value in cloudinary_credentials.items() if value
+}
+if (
+    provided_cloudinary_credentials
+    and len(provided_cloudinary_credentials) != len(cloudinary_credentials)
+):
+    raise ImproperlyConfigured(
+        'Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET together.'
+    )
+if not DEBUG and len(provided_cloudinary_credentials) != len(cloudinary_credentials):
+    raise ImproperlyConfigured(
+        'Cloudinary credentials are required when DEBUG is False.'
+    )
+if len(provided_cloudinary_credentials) == len(cloudinary_credentials):
+    import cloudinary
+
+    cloudinary.config(**cloudinary_credentials, secure=True)
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

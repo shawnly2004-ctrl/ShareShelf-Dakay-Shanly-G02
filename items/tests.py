@@ -3,7 +3,9 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from uuid import uuid4
 
+from cloudinary import CloudinaryResource
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -43,6 +45,16 @@ def png_upload(name='photo.png', padding_bytes=0):
         name,
         content.getvalue() + (b'\0' * padding_bytes),
         content_type='image/png',
+    )
+
+
+def cloudinary_upload_result(file, **options):
+    return CloudinaryResource(
+        public_id=f"shareshelf/items/{uuid4().hex}",
+        format='png',
+        version=1,
+        type=options.get('type', 'upload'),
+        resource_type=options.get('resource_type', 'image'),
     )
 
 
@@ -132,6 +144,12 @@ class ItemWorkflowTests(TestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.cloudinary_upload_patch = patch(
+            'cloudinary.models.uploader.upload_resource',
+            side_effect=cloudinary_upload_result,
+        )
+        cls.cloudinary_upload_patch.start()
+        cls.addClassCleanup(cls.cloudinary_upload_patch.stop)
         cls.media_directory = TemporaryDirectory()
         cls.media_settings = override_settings(MEDIA_ROOT=cls.media_directory.name)
         cls.media_settings.enable()
@@ -162,6 +180,22 @@ class ItemWorkflowTests(TestCase):
             password='test-password',
             community=community,
             user_type='lender',
+        )
+
+    def test_uploaded_item_photo_uses_cloudinary_delivery_url(self):
+        item = Item.objects.create(
+            owner=self.owner,
+            category=self.category,
+            name='Cloudinary photo test',
+            description='Test item',
+        )
+
+        photo = ItemPhoto.objects.create(item=item, image=png_upload())
+        photo.refresh_from_db()
+
+        self.assertIn(
+            'https://res.cloudinary.com/test-cloud/image/upload/v1/shareshelf/items/',
+            photo.image.url,
         )
 
     def create_item(self, name, owner, category, start_date, end_date):
