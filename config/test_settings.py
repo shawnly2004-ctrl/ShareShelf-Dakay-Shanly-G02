@@ -1,3 +1,10 @@
+import os
+
+os.environ['DEBUG'] = 'True'
+os.environ['PYTHON_DOTENV_DISABLED'] = '1'
+for setting in ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT'):
+    os.environ.pop(setting, None)
+
 from .settings import *
 
 

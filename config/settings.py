@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -89,17 +90,49 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv("DB_NAME"),
-        'USER': os.getenv("DB_USER"),
-        'PASSWORD': os.getenv("DB_PASSWORD"),
-        'HOST': os.getenv("DB_HOST"),
-        'PORT': os.getenv("DB_PORT"),
-        'OPTIONS': {'sslmode': 'require'},
-    }
+postgres_database = {
+    'NAME': os.getenv("DB_NAME"),
+    'USER': os.getenv("DB_USER"),
+    'PASSWORD': os.getenv("DB_PASSWORD"),
+    'HOST': os.getenv("DB_HOST"),
+    'PORT': os.getenv("DB_PORT"),
 }
+required_postgres_settings = ('NAME', 'USER', 'PASSWORD', 'HOST')
+provided_postgres_settings = {
+    key: value for key, value in postgres_database.items() if value
+}
+
+if all(postgres_database[key] for key in required_postgres_settings):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            **postgres_database,
+            'PORT': postgres_database['PORT'] or '5432',
+            'OPTIONS': {'sslmode': 'require'},
+        }
+    }
+elif provided_postgres_settings:
+    missing_settings = [
+        f'DB_{key}'
+        for key in required_postgres_settings
+        if not postgres_database[key]
+    ]
+    raise ImproperlyConfigured(
+        'Incomplete PostgreSQL configuration; missing '
+        + ', '.join(missing_settings)
+        + '.'
+    )
+elif DEBUG:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    raise ImproperlyConfigured(
+        'PostgreSQL environment variables are required when DEBUG is False.'
+    )
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
