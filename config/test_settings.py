@@ -2,6 +2,9 @@ import os
 
 os.environ['DEBUG'] = 'True'
 os.environ['PYTHON_DOTENV_DISABLED'] = '1'
+os.environ['CLOUDINARY_CLOUD_NAME'] = 'test-cloud'
+os.environ['CLOUDINARY_API_KEY'] = 'test-api-key'
+os.environ['CLOUDINARY_API_SECRET'] = 'test-api-secret'
 for setting in ('DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT'):
     os.environ.pop(setting, None)
 

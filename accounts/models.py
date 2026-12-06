@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.validators import RegexValidator
 from django.db import models
+from cloudinary.models import CloudinaryField
 
 
 class UserManager(BaseUserManager):
@@ -47,7 +48,12 @@ class User(AbstractUser):
         )],
     )
     community = models.ForeignKey(Community, on_delete=models.PROTECT, related_name='residents')
-    profile_photo = models.ImageField(upload_to='profiles/', blank=True, null=True)
+    profile_photo = CloudinaryField(
+        'image',
+        asset_folder='shareshelf/profiles',
+        blank=True,
+        null=True,
+    )
     avg_rating = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
     rating_count = models.PositiveIntegerField(default=0)
     account_status = models.CharField(
