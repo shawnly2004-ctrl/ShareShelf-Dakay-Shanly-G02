@@ -96,6 +96,10 @@ Set these environment variables in Render's dashboard; do not commit production 
 | `SECRET_KEY` | Generate a private value in Render |
 | `ALLOWED_HOSTS` | Your Render hostname, e.g. `your-service.onrender.com` |
 | `CSRF_TRUSTED_ORIGINS` | Full origin, e.g. `https://your-service.onrender.com` |
+| `SECURE_SSL_REDIRECT` | `True` |
+| `SESSION_COOKIE_SECURE` | `True` |
+| `CSRF_COOKIE_SECURE` | `True` |
+| `SECURE_HSTS_SECONDS` | Keep `0` until HTTPS is confirmed; enable HSTS afterwards |
 | `SERVE_STATIC_FILES` | `False` or unset |
 | `DB_NAME` | Supabase database name |
 | `DB_USER` | Supabase database user |
@@ -104,6 +108,9 @@ Set these environment variables in Render's dashboard; do not commit production 
 | `DB_PORT` | Supabase port |
 
 Use the connection details from the Supabase project and keep the database password private.
+The app currently uses in-app notifications, not outbound email. Django is configured with its
+SMTP backend instead of the development console backend; configure an SMTP provider before adding
+email-sending features.
 The build command collects static assets for WhiteNoise; migrations belong in the pre-deploy
 command, not the build command. Render only provides a pre-deploy command on paid web services.
 If your plan does not include it, run `python manage.py migrate` once using an available Render
