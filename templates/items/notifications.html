@@ -37,6 +37,13 @@
             <div class="notification-entry-actions">
               {% if notification.request %}
                 <a class="site-text-link" href="{% url 'item_detail' notification.request.item.pk %}">View item</a>
+                {% if notification.user_id == notification.request.item.owner_id %}
+                  <a class="site-button site-button--outline site-button--small"
+                     href="{% url 'incoming_requests' %}">View incoming request</a>
+                {% elif notification.user_id == notification.request.borrower_id %}
+                  <a class="site-button site-button--outline site-button--small"
+                     href="{% url 'my_requests' %}">View borrow request</a>
+                {% endif %}
               {% endif %}
               {% if not notification.is_read %}
                 <form method="post" action="{% url 'notification_mark_read' notification.pk %}">
