@@ -74,6 +74,56 @@ The SDD's lender/borrower/both role is implemented as `user_type`. The separate 
    ```
    Open http://127.0.0.1:8000/
 
+## Render deployment
+
+The project is configured for a Render Python web service using Supabase PostgreSQL.
+Do not use Django's development server in production.
+
+In the Render service settings, use:
+
+- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --no-input`
+- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- **Pre-deploy command:** `python manage.py migrate` (available for paid web services)
+
+Set these environment variables in Render's dashboard; do not commit production values:
+
+| Variable | Value |
+|---|---|
+| `DEBUG` | `False` |
+| `SECRET_KEY` | Generate a private value in Render |
+| `ALLOWED_HOSTS` | Your Render hostname, e.g. `your-service.onrender.com` |
+| `CSRF_TRUSTED_ORIGINS` | Full origin, e.g. `https://your-service.onrender.com` |
+| `SERVE_STATIC_FILES` | `False` or unset |
+| `DB_NAME` | Supabase database name |
+| `DB_USER` | Supabase database user |
+| `DB_PASSWORD` | Supabase database password |
+| `DB_HOST` | Supabase host |
+| `DB_PORT` | Supabase port |
+
+Use the connection details from the Supabase project and keep the database password private.
+The build command collects static assets for WhiteNoise; migrations belong in the pre-deploy
+command, not the build command. Render only provides a pre-deploy command on paid web services.
+If your plan does not include it, run `python manage.py migrate` once using an available Render
+Shell or a controlled one-off command from an environment configured with the production database
+variables. Do not leave migrations in the recurring build or start command. To verify the hosted
+database has no pending migrations, run `python manage.py migrate --check` from that same
+environment. Do not run these commands with `--settings=config.test_settings`.
+
+WhiteNoise serves collected CSS, JavaScript, and other static assets. User-uploaded media is
+stored under `MEDIA_ROOT`; Render's default filesystem is ephemeral, so uploads need persistent
+storage before they can be relied on across deployments.
+
+## Running tests
+
+Run the Django tests with the isolated in-memory SQLite test settings:
+
+```powershell
+python manage.py test --settings=config.test_settings
+```
+
+This keeps test database creation and teardown local and avoids using the PostgreSQL
+database configured for the application.
+
 ## Scheduled request expiry
 
 The app also expires stale requests when users visit request-related pages. To expire them
