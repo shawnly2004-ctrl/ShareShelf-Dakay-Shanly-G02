@@ -1,111 +1,176 @@
 # ShareShelf
 
-A peer-to-peer lending library for everyday tools and equipment. Residents list items they rarely use, and neighbors borrow them instead of buying new ones.
+**Live deployment Link:** [https://shareshelf-dakay-shanly-g02.onrender.com](https://shareshelf-dakay-shanly-g02.onrender.com)
+
+ShareShelf is a peer-to-peer lending library for everyday tools and equipment. Residents list items
+they rarely use, and neighbors borrow them instead of buying new ones.
 
 **Student:** Shanly Lariosa Dakay
+
 **Section:** G02
+
 **Subject:** IT317 / IM2
 
-## Tech Stack
+## Demo Accounts
 
-- Django (backend and frontend via Django templates)
-- PostgreSQL hosted on Supabase
-- Bootstrap 5
+Use these demonstration accounts to try the member roles. They are for testing only; do not reuse
+these passwords for personal accounts.
+
+| Role | Test login | Test password |
+|---|---|---|
+| Borrower | `member2@shareshelf.test` | Member@12345 |
+| Lender | `member1@shareshelf.test` | Member@12345 |
+| Both | `member3@shareshelf.test` | Member@12345 |
+
+### Create an admin account
+
+Create your own administrator account rather than using a shared admin login. Run this command
+interactively in an environment configured for the database where the account should exist:
+
+```powershell
+python manage.py createsuperuser
+```
+
+For a local admin account, use the local development database. For the deployed app, use Render
+Shell if available, or a controlled environment configured with the production Supabase database
+variables. Confirm the target database before running the command; do not use
+`--settings=config.test_settings`. Enter the password only at the interactive prompt and never
+commit or share it.
 
 ## Features
 
-- **Registration** with validation (required fields, email format, unique email, password confirmation) and hashed passwords
-- **Login / Logout** using email as the username, with error messages for invalid credentials
-- **Role-based dashboards** for Admin and Member, with URL access control so one role cannot open the other's pages
-- **User profile** where members view and edit their own details and profile photo
-- **Manage Users** (Admin only) with search, filters, and activate/deactivate
-- **Item Listing** for lenders, including categories, 1 to 5 photos, availability windows, editing, unlisting, and deletion rules
-- **Browse and Search** for items in the user's community, filtered by category and item name
-- **Borrow Requests** with date and availability validation, owner approval or decline, borrower cancellation, expiry, and active-request limits
-- **Pickup/Return Confirmation** with two-party handoff confirmation and status transitions
-- **Ratings and Reviews** with completed-transaction eligibility, average recalculation, and account flagging
-- **Notifications** with request, handoff, rating, due-date, overdue, and wishlist alerts
-- **Wishlist** entries with category or keyword matching, the 10-active-entry limit, and same-community alerts
+- **Registration** with required account/community details, email validation, password confirmation,
+  password hashing, address details, optional coordinates, and language preference.
+- **Login and logout** using email, including a 15-minute lockout after five failed login attempts
+  and POST-only logout.
+- **Role-based dashboards** for Admin and Member, with access controls for restricted pages.
+- **Profiles** where members can edit their details, manage profile photos, and view received
+  ratings. Owned items are managed from the separate My Items page.
+- **Admin user management** with search, filters, and account activation/deactivation.
+- **Item listing** with categories, 1 to 5 photos, availability windows, editing, unlisting, and
+  deletion rules.
+- **Browse and search** within a member's community, with text, category, date, and distance filters.
+- **Borrow requests** with availability/date validation, approval or decline, borrower cancellation,
+  expiry, and limits on overlapping active requests.
+- **Pickup and return confirmation** requiring confirmation from both the lender and borrower.
+- **Ratings and reviews** for completed transactions, with average-rating updates and account
+  flagging.
+- **Notifications** for request, handoff, rating, due-date, overdue, and wishlist events.
+- **Wishlists** with category or keyword matching, a 10-active-entry limit, and same-community
+  notifications.
 
-The SDD's lender/borrower/both role is implemented as `user_type`. The separate `role` field identifies Admin versus Member accounts and supports the two-dashboard design.
+The SDD's lender/borrower/both capability is implemented as `user_type`. The separate `role` field
+distinguishes Admin from Member and controls the two-dashboard design.
 
-## User Roles
+## Technology Stack
 
-| Role | Access |
-|---|---|
-| Admin | Admin dashboard, Manage Users, own profile |
-| Member | Member dashboard, own profile. Registers as Lender, Borrower, or Both |
+- **Django** for the application backend and server-rendered templates
+- **PostgreSQL**, hosted on **Supabase**
+- **Bootstrap 5** for the interface
+- **Cloudinary** for cloud storage and delivery of profile and item photos
+- **Gunicorn** as the production application server
+- **WhiteNoise** for serving collected static assets
+- **Render** for hosting the deployed web service
 
-## Setup
+## Local Development Setup
 
-1. Clone the repository
+1. Clone the repository:
    ```bash
    git clone https://github.com/shawnly2004-ctrl/ShareShelf-Dakay-Shanly-G02.git
    cd ShareShelf-Dakay-Shanly-G02
    ```
-2. Create and activate a virtual environment
-   ```bash
+2. Create and activate a virtual environment:
+   ```powershell
    python -m venv venv
    venv\Scripts\activate
    ```
-3. Install dependencies
-   ```bash
+3. Install dependencies:
+   ```powershell
    pip install -r requirements.txt
    ```
-4. Copy `.env.example` to `.env` in the project root, then replace the placeholder values with your private Django and Supabase credentials. PowerShell:
+4. Create a local environment file and configure it:
    ```powershell
    Copy-Item .env.example .env
    ```
-   Keep `DEBUG=True` only for local development. `.env` is ignored by Git; never commit or share it.
-   When all `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` values are set, the app uses
-   PostgreSQL. To use the local SQLite fallback instead, leave those variables unset in `.env`;
-   with `DEBUG=False`, missing PostgreSQL settings cause a configuration error rather than a fallback.
-   Profile and item photo uploads use Cloudinary. To get the credentials, sign in to the
-   [Cloudinary Console](https://console.cloudinary.com/) and open your Image and Video API product
-   environment. Copy the **Cloud name** and **API key** shown in the environment credentials. To
-   view or manage the API secret, open **Settings** (gear icon) and choose **API Keys**, then reveal
-   or copy the secret for the key you are using. The console layout may change, but these values are
-   available from the product environment's credentials and API Keys settings. If you do not have
-   an account yet, create a Cloudinary Image and Video API account first.
+   Keep `DEBUG=True` for local development. `.env` is ignored by Git; never commit or share it.
+   When `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_HOST` are set, the app uses PostgreSQL.
+   With those variables unset, local development uses the SQLite fallback. Production requires
+   PostgreSQL settings and does not fall back to SQLite.
 
-   For local uploads, put the values in the project-root `.env` using these variable names:
-   ```dotenv
-   CLOUDINARY_CLOUD_NAME=your-cloud-name
-   CLOUDINARY_API_KEY=your-api-key
-   CLOUDINARY_API_SECRET=your-api-secret
-   ```
-   In Render, add the same three variables under the web service's **Environment** settings instead
-   of putting production credentials in a file. Keep the API secret private: do not commit `.env`,
-   expose the secret in client-side code, or share it in screenshots or chat. If a secret is exposed,
-   rotate it in Cloudinary and update the environment variable.
-   To serve local media files and static assets while testing custom error pages with
-   `DEBUG=False`, set `SERVE_MEDIA_FILES=True` and `SERVE_STATIC_FILES=True` in your local `.env`.
-   Profile and item photos use Cloudinary when uploaded. Run `python manage.py collectstatic` to
-   populate `STATIC_ROOT` for production hosting.
-   For deployment, set `ALLOWED_HOSTS` to the hostnames serving the application.
-5. Run migrations and create an admin account
-   ```bash
-   python manage.py migrate
-   python manage.py createsuperuser
-   ```
-6. Start the server
-   ```bash
-   python manage.py runserver
-   ```
-   Open http://127.0.0.1:8000/
+### Configure Cloudinary
 
-## Render deployment
+Profile and item photo uploads use Cloudinary. Sign in to the
+[Cloudinary Console](https://console.cloudinary.com/) and open your Image and Video API product
+environment. Copy the **Cloud name** and **API key** from the environment credentials. To view or
+manage the API secret, open **Settings** (gear icon), select **API Keys**, then reveal or copy the
+secret for the key you are using. If you do not have an account, create a Cloudinary Image and Video
+API account first.
 
-The project is configured for a Render Python web service using Supabase PostgreSQL.
-Do not use Django's development server in production.
+For local development, add the credentials to `.env`:
 
-In the Render service settings, use:
+```dotenv
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+```
 
-- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --no-input`
-- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
-- **Pre-deploy command:** `python manage.py migrate` (available for paid web services)
+For Render, set the same three values in the web service's **Environment** settings instead of
+placing production credentials in a file. Keep the API secret private. If it is exposed, rotate it
+in Cloudinary and update the environment variable.
 
-Set these environment variables in Render's dashboard; do not commit production values:
+### Initialize the database and run locally
+
+Apply migrations, then create an admin account if you need one:
+
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+Start the local development server:
+
+```powershell
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000/. Do not use `runserver` for production.
+
+## Run Tests
+
+Run the Django tests with the isolated in-memory SQLite test settings:
+
+```powershell
+python manage.py test --settings=config.test_settings
+```
+
+This keeps test database creation and teardown local and avoids using the PostgreSQL database
+configured for the application.
+
+## Render Deployment
+
+The production service uses Render and Supabase PostgreSQL. In the Render service's **Build &
+Deploy** settings, use these commands:
+
+**Build Command**
+
+```sh
+pip install -r requirements.txt && python manage.py collectstatic --no-input
+```
+
+**Start Command**
+
+```sh
+gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+**Pre-deploy Command** (available on paid Render web services):
+
+```sh
+python manage.py migrate
+```
+
+Set these environment variables in Render. Use private values for credentials; never commit
+production secrets:
 
 | Variable | Value |
 |---|---|
@@ -128,46 +193,51 @@ Set these environment variables in Render's dashboard; do not commit production 
 | `DB_PORT` | Supabase port |
 
 Use the connection details from the Supabase project and keep the database password private.
-The app currently uses in-app notifications, not outbound email. Django is configured with its
-SMTP backend instead of the development console backend; configure an SMTP provider before adding
-email-sending features.
-The build command collects static assets for WhiteNoise; migrations belong in the pre-deploy
-command, not the build command. Render only provides a pre-deploy command on paid web services.
-If your plan does not include it, run `python manage.py migrate` once using an available Render
-Shell or a controlled one-off command from an environment configured with the production database
-variables. Do not leave migrations in the recurring build or start command. To verify the hosted
-database has no pending migrations, run `python manage.py migrate --check` from that same
-environment. Do not run these commands with `--settings=config.test_settings`.
+The build command collects static assets for WhiteNoise. Migrations belong in the pre-deploy
+command, not the recurring build or start command. If your Render plan does not include a pre-deploy
+command, run `python manage.py migrate` once using Render Shell or a controlled one-off command with
+the production database variables. Verify with `python manage.py migrate --check` from that same
+environment. Do not run deployment migration commands with `--settings=config.test_settings`.
+
+### Deployment Steps Followed
+
+1. Connected the GitHub repository's `main` branch to a Render Python web service.
+2. Set the Build Command to:
+   ```sh
+   pip install -r requirements.txt && python manage.py collectstatic --no-input
+   ```
+3. Set the Start Command to:
+   ```sh
+   gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+   ```
+4. Added the production Django, Supabase PostgreSQL, Cloudinary, host, and CSRF settings as Render
+   environment variables. Secrets were entered in Render, not committed to the repository.
+5. Applied the Django migrations to the hosted database with `python manage.py migrate` and checked
+   that none remained with `python manage.py migrate --check`.
+6. Deployed the service and verified the app and Cloudinary-backed photo uploads.
 
 WhiteNoise serves collected CSS, JavaScript, and other static assets. Profile and item photos are
 uploaded to Cloudinary and delivered from Cloudinary URLs, so Render's ephemeral filesystem is not
 used for those uploads. Existing local or Render media files are not copied automatically; upload
 them again or migrate them separately if they need to be retained.
 
-## Running tests
+The app currently uses in-app notifications, not outbound email. Django is configured with its
+SMTP backend instead of the development console backend; configure an SMTP provider before adding
+email-sending features.
 
-Run the Django tests with the isolated in-memory SQLite test settings:
+## Scheduled Request Expiry
 
-```powershell
-python manage.py test --settings=config.test_settings
-```
-
-This keeps test database creation and teardown local and avoids using the PostgreSQL
-database configured for the application.
-
-## Scheduled request expiry
-
-The app also expires stale requests when users visit request-related pages. To expire them
-without waiting for a page visit, configure the host's scheduler to run this command every
-5 minutes from the project root:
+The app also expires stale requests when users visit request-related pages. To expire them without
+waiting for a page visit, configure the host's scheduler to run this command every 5 minutes from
+the project root:
 
 ```powershell
 python manage.py expire_borrow_requests
 ```
 
-For Windows Task Scheduler, use the virtual environment's `python.exe`, set the argument
-to `manage.py expire_borrow_requests`, and set **Start in** to the project root. On a
-Linux host, a cron entry can run the same command:
+For Windows Task Scheduler, use the virtual environment's `python.exe`, set the argument to
+`manage.py expire_borrow_requests`, and set **Start in** to the project root. On a Linux host, a
+cron entry can run the same command:
 
 ```cron
 */5 * * * * cd /path/to/ShareShelf && /path/to/venv/bin/python manage.py expire_borrow_requests
@@ -176,5 +246,7 @@ Linux host, a cron entry can run the same command:
 ## Notes
 
 - Credentials are stored in `.env`, which is excluded from version control.
-- Admins deactivate accounts instead of deleting them, to preserve transaction history for later features.
-- The Django admin site is not used as the main admin panel. The system has its own custom Admin dashboard.
+- To test custom error pages locally with `DEBUG=False`, set `SERVE_MEDIA_FILES=True` and
+  `SERVE_STATIC_FILES=True` in the local `.env`.
+- Admins deactivate accounts instead of deleting them, preserving transaction history.
+- The Django admin site is not the main admin panel; ShareShelf has its own custom Admin dashboard.
